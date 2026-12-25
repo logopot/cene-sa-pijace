@@ -50,3 +50,6 @@ yarn-error.log*
 Thumbs.db
 # Local secrets for wrangler pages dev
 .dev.vars
+
+# Local screenshots of checks
+snimci-kartice/

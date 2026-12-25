@@ -52,6 +52,11 @@ const isOwnCanonical = (routePath, entry) => !entry.canonicalPath || entry.canon
 // manifest entry per group and language, plus the index (/cena, /price). The facts
 // are the page's primary section (one unit of measure, never a mix); the copy is
 // built from them by seoCopy.js's hubCopy.
+// The English twins (/price, /price/<slug>) stay reachable through the language switch but are
+// kept out of search: noindex, follow (meta and X-Robots-Tag, see functions/_middleware.js),
+// no sitemap entry, no hreflang. The Serbian pages (/cena) stay indexable.
+const ENGLISH_HUB_ROBOTS = { sr: {}, en: { noindex: 1, follow: 1 } }
+
 function addHubEntries(entries, addToGroup, { rows, latestRows, reference }) {
   const { hubs, models, added, skipped } = computeHubs({ allRows: rows, latestRows, reference })
   for (const hub of added) console.warn(`[generate-seo-map] WARNING: "${hub.names[0]}" is in no group of src/data/productHubs.js - made its own group "${hub.slug}"`)
@@ -60,10 +65,12 @@ function addHubEntries(entries, addToGroup, { rows, latestRows, reference }) {
       const model = models.get(hub.slug)
       const facts = hubFactsOf({ lang, hub, model })
       const route = buildHubRoute(hub, lang)
-      addToGroup(`hub|${hub.slug}`, lang, route)
+      // No hreflang pair for these pages (the English twin is kept out of search, see below),
+      // so they are not added to a language group.
       entries[route] = {
         type: 'hub',
         lang,
+        ...ENGLISH_HUB_ROBOTS[lang],
         slug: hub.slug,
         nm: lang === 'en' ? hub.en : hub.sr,
         ...(hub.gen && lang === 'sr' && { gn: hub.gen }),
@@ -83,8 +90,7 @@ function addHubEntries(entries, addToGroup, { rows, latestRows, reference }) {
       }
     }
     if (hubs.length > 0) {
-      addToGroup('hubIndex', lang, buildHubIndexRoute(lang))
-      entries[buildHubIndexRoute(lang)] = { type: 'hubIndex', lang }
+      entries[buildHubIndexRoute(lang)] = { type: 'hubIndex', lang, ...ENGLISH_HUB_ROBOTS[lang] }
     }
   }
   console.log(`[generate-seo-map] product hubs: ${hubs.length} pages per language (${skipped.length} groups below the ${MIN_HUB_MARKETS}-market threshold)`)

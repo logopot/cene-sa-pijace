@@ -132,7 +132,7 @@ function ProductHub({ loading }) {
 
   return (
     <>
-      <SEO title={copy.title} description={copy.description} url={url} jsonLd={jsonLd} />
+      <SEO title={copy.title} description={copy.description} url={url} jsonLd={jsonLd} noindex={lang === 'en'} follow />
       <Container>
         <Breadcrumbs items={view.breadcrumbs.map(({ label, href }, index) => (index === view.breadcrumbs.length - 1 ? { label } : { label, to: href }))} />
         <Title>{view.h1}</Title>

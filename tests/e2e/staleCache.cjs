@@ -18,14 +18,18 @@ const CASES = [
     let served = 0
     await page.route('**/data/latest.json*', async (route) => {
       served += 1
-      if (served === 1) {
-        const res = await route.fetch()
-        const json = await res.json()
-        delete json.hubs
-        json.version = 'old'
-        return route.fulfill({ response: res, json })
+      try {
+        if (served === 1) {
+          const res = await route.fetch()
+          const json = await res.json()
+          delete json.hubs
+          json.version = 'old'
+          return await route.fulfill({ response: res, json })
+        }
+        return await route.continue()
+      } catch {
+        // the page was closed while the request was in flight
       }
-      return route.continue()
     })
     await page.goto(BASE + path, { waitUntil: 'networkidle' })
     await page.waitForTimeout(1500)

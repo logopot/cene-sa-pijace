@@ -381,8 +381,10 @@ function rewriteNotFoundHtml(response, meta) {
 // hreflang), but kept out of search until data returns - and out of sitemap.xml
 // (see markPricelessRoutes in scripts/generate-seo-map.mjs).
 const NOINDEX_META = '<meta name="robots" content="noindex">'
+// Pages kept out of the index but whose links may be followed (the English /price pages).
+const NOINDEX_FOLLOW_META = '<meta name="robots" content="noindex, follow">'
 
-function rewriteHtml(response, meta, snapshot, hreflang, noindex) {
+function rewriteHtml(response, meta, snapshot, hreflang, noindex, follow = false) {
   const rewriter = new HTMLRewriter()
     .on('html', new SetAttribute('lang', meta.lang))
     .on('title', new SetTextContent(meta.title))
@@ -401,8 +403,12 @@ function rewriteHtml(response, meta, snapshot, hreflang, noindex) {
   if (snapshot.root) rewriter.on('div#root', new FillPrerenderedRoot(snapshot.root))
   if (snapshot.jsonLd) rewriter.on('head', new AppendToHead(snapshot.jsonLd))
   if (hreflang) rewriter.on('head', new AppendToHead(hreflang))
-  if (noindex) rewriter.on('head', new AppendToHead(NOINDEX_META))
-  return rewriter.transform(response)
+  if (noindex) rewriter.on('head', new AppendToHead(follow ? NOINDEX_FOLLOW_META : NOINDEX_META))
+  const page = rewriter.transform(response)
+  if (!noindex || !follow) return page
+  const headers = new Headers(page.headers)
+  headers.set('X-Robots-Tag', 'noindex, follow')
+  return new Response(page.body, { status: page.status, statusText: page.statusText, headers })
 }
 
 export async function onRequest(context) {
@@ -428,5 +434,5 @@ export async function onRequest(context) {
   const meta = resolveMeta(url.pathname)
   const snapshot = await loadSnapshot(context, url.pathname)
   const entry = SEO_MANIFEST[url.pathname]
-  return rewriteHtml(response, meta, snapshot, renderHreflang(url.pathname, entry), Boolean(entry.noindex))
+  return rewriteHtml(response, meta, snapshot, renderHreflang(url.pathname, entry), Boolean(entry.noindex), Boolean(entry.follow))
 }
