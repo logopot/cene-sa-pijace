@@ -1,4 +1,5 @@
 import { trackRawEvent } from './analytics.js'
+import { pageTypeFromPath } from './feedbackRules.js'
 
 // page_view for a single-page app. The gtag config has send_page_view:false, so
 // the one page_view of every page - the first load and each later route change -
@@ -48,7 +49,7 @@ export function createPageViewTracker({
     const location = getLocation()
     if (location.href === lastHref) return
     lastHref = location.href
-    send({ page_title: getTitle(), page_location: location.href, page_path: location.pathname })
+    send({ page_title: getTitle(), page_location: location.href, page_path: location.pathname, page_type: pageTypeFromPath(location.pathname) })
   }
 
   function arm() {

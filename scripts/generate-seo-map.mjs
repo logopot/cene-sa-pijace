@@ -18,11 +18,16 @@ import {
 } from './lib/productLabels.mjs'
 import { fetchAllMarketRows, readLocalEnvFile, ROOT, readJsonFile } from './lib/googleSheets.mjs'
 import { keepPricedRows, selectLatestRows } from './lib/dataset.mjs'
-import { latestRowsForMarket, rowsForMarket, listingFacts, productFacts, productVariant } from '../src/utils/seoFacts.js'
+import { latestRowsForMarket, rowsForMarket, listingFacts, productFacts, productVariant, marketGroupOf, marketGroupFacts } from '../src/utils/seoFacts.js'
 import { manifestEntryCopy, isKvantaskaMarket } from '../src/utils/seoCopy.js'
 import { untranslatedProductNames } from '../src/utils/productNames.js'
 import { applySourcePreference, describeSourcePreference, PREFERRED_SOURCE_BY_MARKET } from '../src/data/sourcePreference.js'
 import { computeReference, listingStatus } from '../src/data/freshness.js'
+import { buildCurrentPriceCheck } from '../src/utils/suspiciousPrice.js'
+import { computeHubs } from './lib/hubs.mjs'
+import { buildHubRoute, buildHubIndexRoute } from '../src/utils/hubRoutes.js'
+import { hubFactsOf } from '../src/utils/hubView.js'
+import { MIN_HUB_MARKETS } from '../src/data/hubLimits.js'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 
@@ -42,6 +47,48 @@ const NOINDEX_MAX_SHARE = 0.05
 // Is this route its own canonical (what the sitemap lists)? A category page
 // that collapses onto its market page is not.
 const isOwnCanonical = (routePath, entry) => !entry.canonicalPath || entry.canonicalPath === routePath
+
+// The "price of a product in all of Serbia" pages (src/utils/productHub.js): one
+// manifest entry per group and language, plus the index (/cena, /price). The facts
+// are the page's primary section (one unit of measure, never a mix); the copy is
+// built from them by seoCopy.js's hubCopy.
+function addHubEntries(entries, addToGroup, { rows, latestRows, reference }) {
+  const { hubs, models, added, skipped } = computeHubs({ allRows: rows, latestRows, reference })
+  for (const hub of added) console.warn(`[generate-seo-map] WARNING: "${hub.names[0]}" is in no group of src/data/productHubs.js - made its own group "${hub.slug}"`)
+  for (const lang of SUPPORTED_LANGUAGES) {
+    for (const hub of hubs) {
+      const model = models.get(hub.slug)
+      const facts = hubFactsOf({ lang, hub, model })
+      const route = buildHubRoute(hub, lang)
+      addToGroup(`hub|${hub.slug}`, lang, route)
+      entries[route] = {
+        type: 'hub',
+        lang,
+        slug: hub.slug,
+        nm: lang === 'en' ? hub.en : hub.sr,
+        ...(hub.gen && lang === 'sr' && { gn: hub.gen }),
+        ...(facts.min !== undefined && {
+          mo: facts.mode,
+          sj: facts.subject,
+          ...(facts.kindLabel && { kl: facts.kindLabel }),
+          ...(facts.median !== null && { md: facts.median }),
+          ...(facts.parts && { pt: facts.parts.map((part) => [part.label, part.median]) }),
+          ...(facts.varieties && { vc: facts.varieties }),
+          mn: facts.min,
+          mx: facts.max,
+          ct: facts.markets,
+          ...(facts.unitRaw && { un: translateDataValue(lang, 'jedMere', facts.unitRaw) }),
+        }),
+        ...(facts.stale ? { st: 1, lp: facts.lastDate } : facts.min !== undefined && { so: facts.sources, df: facts.dateFrom, dt: facts.dateTo }),
+      }
+    }
+    if (hubs.length > 0) {
+      addToGroup('hubIndex', lang, buildHubIndexRoute(lang))
+      entries[buildHubIndexRoute(lang)] = { type: 'hubIndex', lang }
+    }
+  }
+  console.log(`[generate-seo-map] product hubs: ${hubs.length} pages per language (${skipped.length} groups below the ${MIN_HUB_MARKETS}-market threshold)`)
+}
 
 export function buildStaticEntries() {
   const entries = {}
@@ -164,6 +211,8 @@ function buildManifest(rows) {
   // no JSON-LD (generate-data.mjs).
   const reference = computeReference(preferred.rows)
   const latestRows = selectLatestRows(preferred.rows)
+  // Prices that look like typing errors (utils/suspiciousPrice.js) are not quoted in descriptions.
+  const currentPriceCheck = buildCurrentPriceCheck(latestRows, reference)
   const marketLatest = new Map()
   const marketAll = new Map()
   const allFor = (grad, pijaca) => {
@@ -249,6 +298,35 @@ function buildManifest(rows) {
         const { source, date } = listingFacts(latestFor(grad, pijaca))
         Object.assign(entries[marketPath], { sr: source, dt: date })
       }
+      // Generic livestock and green markets (seoCopy.js's marketGroupCopy): what the
+      // market really offers now - animals, categories, 2-3 price ranges, source and
+      // date. A stale market (`ns`) carries none of it: it keeps the old title without
+      // the word "current" and the stale description.
+      const group = marketGroupOf(pijaca)
+      if (group) {
+        entries[marketPath].kd = group
+        const facts = marketListing.noFresh
+          ? null
+          : marketGroupFacts({
+              kind: group,
+              rows: latestFor(grad, pijaca),
+              reference,
+              lang,
+              displayName: (raw) => translateDataValue(lang, 'proizvod', raw),
+              unitLabel: (raw) => translateDataValue(lang, 'jedMere', raw),
+              isSuspicious: currentPriceCheck.isSuspicious,
+            })
+        if (facts) {
+          Object.assign(entries[marketPath], {
+            an: facts.animals,
+            ...(facts.hasVegetables && { hv: 1 }),
+            ...(facts.hasFruit && { hf: 1 }),
+            rg: facts.ranges.map(({ name, min, max, unit }) => [name, min, max, unit]),
+            sr: facts.source,
+            dt: facts.date,
+          })
+        }
+      }
     }
 
     for (const { grad, pijaca, kategorija, ruled } of marketCategories.values()) {
@@ -318,6 +396,8 @@ function buildManifest(rows) {
       }
     }
   }
+
+  addHubEntries(entries, addToGroup, { rows: preferred.rows, latestRows, reference })
 
   const untranslated = untranslatedProductNames(rows.map((row) => row.Proizvod).filter(Boolean))
   if (untranslated.length > 0) {

@@ -33,7 +33,7 @@ test('parameters are trimmed, lowercased, and empty ones dropped', () => {
 test('buildEventParams: debug_mode only when debug is on; transport and raw values', () => {
   assert.deepEqual(buildEventParams({ market: ' Kalenić ' }), { market: 'kalenić' })
   assert.deepEqual(buildEventParams({ market: 'x' }, { debug: true }), { market: 'x', debug_mode: true })
-  assert.deepEqual(buildEventParams({ source: 'stips' }, { transport: 'beacon' }), { source: 'stips', transport_type: 'beacon' })
+  assert.deepEqual(buildEventParams({ link_source: 'stips' }, { transport: 'beacon' }), { link_source: 'stips', transport_type: 'beacon' })
   // page_view keeps case.
   assert.deepEqual(
     buildEventParams({ page_title: 'Kupus Cena', page_location: 'https://x.rs/A' }, { normalize: false }),
@@ -165,7 +165,7 @@ test('first load: one page_view with the page title, after the head settles', ()
   advance(100)
   assert.equal(sent.length, 0, 'not before the head has settled')
   advance(400)
-  assert.deepEqual(sent, [{ page_title: 'Početna', page_location: 'https://s.rs/', page_path: '/' }])
+  assert.deepEqual(sent, [{ page_title: 'Početna', page_location: 'https://s.rs/', page_path: '/', page_type: 'home' }])
   advance(5000)
   assert.equal(sent.length, 1)
 })
@@ -177,7 +177,7 @@ test('route change: page_view carries the NEW title, never the previous page\'s'
   navigate('/grad/beograd', 'Cene na pijacama - Beograd')
   advance(1000)
   assert.equal(sent.length, 2)
-  assert.deepEqual(sent[1], { page_title: 'Cene na pijacama - Beograd', page_location: 'https://s.rs/grad/beograd', page_path: '/grad/beograd' })
+  assert.deepEqual(sent[1], { page_title: 'Cene na pijacama - Beograd', page_location: 'https://s.rs/grad/beograd', page_path: '/grad/beograd', page_type: 'city' })
 })
 
 test('waits while the title is still the previous one (data loading), then sends the real title', () => {

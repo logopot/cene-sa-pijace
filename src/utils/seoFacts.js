@@ -3,6 +3,9 @@ import { getRowTime, getRowRangeLabel } from './week.js'
 import { getDisplayPrice } from './price.js'
 import { resolveUnit } from './unit.js'
 import { isFreshRow, lastPriceLabel } from '../data/freshness.js'
+import { LIVESTOCK_TERMS } from '../data/livestockTerms.js'
+import { normalizeProductName } from './productId.js'
+import { weightClassOf, originOf, standardRows } from './offers.js'
 
 // The facts the page-specific title/description copy (see seoCopy.js) is built
 // from, read from the same latest rows the page itself renders - shared by the
@@ -94,4 +97,123 @@ export function productVariant(marketRows, own, displayName, categoryLabel) {
   const category = categoryLabel(own.kategorija)
   if (otherSpelling && otherCategory) return `${category}, ${own.proizvod}`
   return otherSpelling ? own.proizvod : category
+}
+
+// ---- generic green and livestock markets ----------------------------------------
+
+// The two kinds of generic market (raw name, as parseMesto gives it) whose pages carry
+// the "what is on offer" copy: "Stočna pijaca Leskovac – cene svinja, prasadi, jagnjadi",
+// "Zelena pijaca Pančevo – cene voća i povrća". Named markets (Kalenić, Zemun...) and
+// the Kvantaška pijaca are not in this table and keep their titles.
+export const MARKET_GROUPS = {
+  'Stočna pijaca': 'livestock',
+  'Zelena pijaca': 'green',
+}
+
+export function marketGroupOf(pijaca) {
+  return MARKET_GROUPS[pijaca] ?? ''
+}
+
+// Staple products whose prices a green market's description quotes, in this order
+// (by the product's name without its qualifier: "Krompir (beli)" is "Krompir").
+const GREEN_STAPLES = ['Krompir', 'Kupus', 'Paradajz', 'Luk crni', 'Šargarepa', 'Jabuka', 'Paprika', 'Krastavac', 'Pasulj', 'Jaja']
+const MAX_RANGES = 3
+
+function priceBounds(rows) {
+  let min = Infinity
+  let max = -Infinity
+  for (const row of rows) {
+    const price = getDisplayPrice(row)
+    if (!price) continue
+    const [low, high] = price.type === 'range' ? [price.min, price.max] : [price.value, price.value]
+    if (low < min) min = low
+    if (high > max) max = high
+  }
+  return Number.isFinite(min) ? { min, max } : null
+}
+
+// What the title and description of a generic market page are made of, read from the
+// market's own listing (`rows`: its rows at its latest reporting time, as
+// latestRowsForMarket gives them) and only from FRESH records. Returns null when
+// nothing in the listing is fresh (the page is then a stale one, see listingStatus).
+//   displayName(raw) -> the product's name in the page language
+//   unitLabel(raw)   -> the unit of measure in the page language
+// Returns { kind, animals, hasVegetables, hasFruit, ranges, source, date }:
+//   animals  keys of LIVESTOCK_TERMS in title order, only animals with a fresh price
+//   ranges   [{ name, min, max, unit }] - up to MAX_RANGES real price ranges
+export function marketGroupFacts({ kind, rows, reference, lang, displayName, unitLabel, isSuspicious = () => false }) {
+  // A price that looks like a typing error (utils/suspiciousPrice.js) is never quoted: the
+  // next product takes its place.
+  const fresh = rows.filter((row) => isFreshRow(row, reference) && getDisplayPrice(row) && !isSuspicious(row))
+  if (fresh.length === 0) return null
+  const { source, date } = listingFacts(fresh)
+
+  if (kind === 'livestock') {
+    const byName = new Map()
+    for (const row of fresh) {
+      if (!byName.has(row.Proizvod)) byName.set(row.Proizvod, [])
+      byName.get(row.Proizvod).push(row)
+    }
+    const known = Array.from(byName.keys()).filter((name) => LIVESTOCK_TERMS[name])
+    const animals = []
+    for (const name of known.sort((a, b) => LIVESTOCK_TERMS[a].rank - LIVESTOCK_TERMS[b].rank)) {
+      if (!animals.includes(LIVESTOCK_TERMS[name].key)) animals.push(LIVESTOCK_TERMS[name].key)
+    }
+    // One range per animal - or per weight class when the market lists several (pigs of
+    // 80-120 kg and over 120 kg are two prices; a range over both would be neither).
+    const ranges = known
+      .sort((a, b) => LIVESTOCK_TERMS[a].descRank - LIVESTOCK_TERMS[b].descRank)
+      .flatMap((name) => {
+        const label = LIVESTOCK_TERMS[name].name[lang] ?? LIVESTOCK_TERMS[name].name.sr
+        const classes = new Map()
+        for (const row of byName.get(name)) {
+          const cls = weightClassOf(row)
+          const key = cls?.key ?? ''
+          if (!classes.has(key)) classes.set(key, { cls, rows: [] })
+          classes.get(key).rows.push(row)
+        }
+        // Classes only when there are two or more; a single one adds no information.
+        const separate = classes.size > 1 && Array.from(classes.keys()).every(Boolean)
+        const groups = separate ? Array.from(classes.values()).sort((a, b) => a.cls.from - b.cls.from) : [{ cls: null, rows: byName.get(name) }]
+        return groups.map(({ cls, rows: group }) => ({
+          name: cls ? `${label} ${cls[lang === 'en' ? 'en' : 'sr']}` : label,
+          ...priceBounds(group),
+          unit: unitLabel(resolveUnit(group[0].JedMere, group[0].Kategorija)),
+        }))
+      })
+      .slice(0, MAX_RANGES)
+    return { kind, animals, hasVegetables: false, hasFruit: false, ranges, source, date }
+  }
+
+  // green market
+  const byBase = new Map()
+  for (const row of fresh) {
+    const base = normalizeProductName(row.Proizvod)
+    if (!byBase.has(base)) byBase.set(base, [])
+    byBase.get(base).push(row)
+  }
+  const staples = GREEN_STAPLES.filter((base) => byBase.has(base))
+  const others = Array.from(byBase.keys())
+    .filter((base) => !GREEN_STAPLES.includes(base))
+    .sort((a, b) => a.localeCompare(b, 'sr'))
+  const ranges = [...staples, ...others].slice(0, MAX_RANGES).map((base) => {
+    // Domestic prices; an import only when the market lists nothing else of the product.
+    const all = standardRows(byBase.get(base))
+    const domestic = all.filter((row) => originOf(row).type === 'domestic')
+    const group = domestic.length > 0 ? domestic : all
+    return {
+      name: normalizeProductName(displayName(group[0].Proizvod)).toLocaleLowerCase(lang === 'en' ? 'en' : 'sr'),
+      ...priceBounds(group),
+      unit: unitLabel(resolveUnit(group[0].JedMere, group[0].Kategorija)),
+    }
+  })
+  return {
+    kind,
+    animals: [],
+    hasVegetables: fresh.some((row) => row.Kategorija === 'Povrće'),
+    hasFruit: fresh.some((row) => row.Kategorija === 'Voće'),
+    ranges,
+    source,
+    date,
+  }
 }

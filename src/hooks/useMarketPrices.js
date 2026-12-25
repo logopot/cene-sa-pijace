@@ -11,15 +11,17 @@ export function useMarketPrices(initialData) {
   const [loading, setLoading] = useState(!initialData)
   const [error, setError] = useState(null)
   const [version, setVersion] = useState(initialData?.version ?? '')
+  const [hubs, setHubs] = useState(initialData?.hubs ?? [])
 
   useEffect(() => {
     if (initialData) return undefined
     let cancelled = false
 
     fetchLatestPrices()
-      .then(({ rows: latestRows, version: dataVersion }) => {
+      .then(({ rows: latestRows, hubs: latestHubs, version: dataVersion }) => {
         if (cancelled) return
         setRows(latestRows)
+        setHubs(latestHubs)
         setVersion(dataVersion)
         setLoading(false)
       })
@@ -34,5 +36,5 @@ export function useMarketPrices(initialData) {
     }
   }, [initialData])
 
-  return { rows, loading, error, version }
+  return { rows, hubs, loading, error, version }
 }

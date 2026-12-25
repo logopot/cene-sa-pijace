@@ -10,10 +10,11 @@ import { isBlank } from '../../src/utils/blank.js'
 import { resolveUnit } from '../../src/utils/unit.js'
 import { spaceBeforeParens } from '../../src/utils/formatText.js'
 import { latestRowsForMarket } from '../../src/utils/seoFacts.js'
-import { placeWithComma } from '../../src/utils/seoCopy.js'
+import { placeWithComma, placeLabel } from '../../src/utils/seoCopy.js'
 import { dropPercent } from '../../src/utils/weeklyDrops.js'
 import { lastPriceLabel } from '../../src/data/freshness.js'
 import { parseMesto } from '../../src/utils/market.js'
+import { weightClassOf } from '../../src/utils/offers.js'
 import { translateDataValue } from './productLabels.mjs'
 import { readJsonFile } from './googleSheets.mjs'
 
@@ -57,10 +58,16 @@ export function renderCard(row, lang, href, { compact = false, change, stale = f
     ? tr(lang, 'productCard.lastPrice', { date: lastPriceLabel(row, { short: true }) })
     : priceText ? `${priceText} ${unit ? tr(lang, 'productCard.priceUnit', { unit }) : tr(lang, 'productCard.priceNoUnit')}` : ''
 
-  const facts = compact ? '' : [
+  const weightClass = weightClassOf(row)?.[lang === 'en' ? 'en' : 'sr'] ?? ''
+  // The weight class is part of what the price is (pigs of 80-120 kg or over 120 kg), so it
+  // is listed on compact cards too.
+  const facts = [
+    ['productCard.weightClass', weightClass],
+    ...(compact ? [] : [
     ['productCard.packaging', translateDataValue(lang, 'pakovanje', resolveUnit(row.Pakovanje, row.Kategorija))],
     ['productCard.origin', spaceBeforeParens(translateDataValue(lang, 'poreklo', row.Poreklo))],
     ['productCard.offer', translateDataValue(lang, 'ponuda', row.Ponuda)],
+    ]),
   ]
     .filter(([, value]) => !isBlank(value))
     .map(([key, value]) => `<span>${escapeHtml(tr(lang, key))}: ${escapeHtml(value)}</span>`)
@@ -88,16 +95,25 @@ export function renderCard(row, lang, href, { compact = false, change, stale = f
   ].join('')
 }
 
-function page({ lang, heading, intro = '', sections }) {
+// `intro`: one sentence, or a list of them (one paragraph each); `crumbs`: [{ label, href }]
+// of a page that shows a breadcrumb trail above its heading.
+function page({ lang, heading, intro = '', leadHtml = '', sections, crumbs = [] }) {
   const body = sections
     .filter(Boolean)
     .map(({ title, html }) => `<section>${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${html}</section>`)
     .join('')
+  const trail =
+    crumbs.length > 1
+      ? `<nav class="snap-crumbs">${crumbs.map(({ label, href }, index) => (index === crumbs.length - 1 ? `<span>${escapeHtml(label)}</span>` : `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`)).join(' › ')}</nav>`
+      : ''
+  const paragraphs = (Array.isArray(intro) ? intro : [intro]).filter(Boolean)
   return [
     '<header class="snap-head"><a href="/" class="snap-logo">Cene sa pijace</a></header>',
     `<main class="snap-main" lang="${lang}">`,
+    trail,
     `<h1>${escapeHtml(heading)}</h1>`,
-    intro ? `<p class="snap-intro">${escapeHtml(intro)}</p>` : '',
+    ...paragraphs.map((text) => `<p class="snap-intro">${escapeHtml(text)}</p>`),
+    leadHtml,
     body,
     '</main>',
   ].join('')
@@ -109,7 +125,9 @@ export const linkList = (links) =>
 
 export { latestRowsForMarket }
 
-export function renderHome({ lang, drops, cityLinks, lastUpdated }) {
+// `hubLinks`: the "Cene po proizvodu" section's links (utils/homeHubLinks.js), `hubIndex`
+// the link to the page of all products.
+export function renderHome({ lang, drops, cityLinks, lastUpdated, hubLinks = [], hubIndex = null }) {
   return page({
     lang,
     heading: tr(lang, 'hero.headline'),
@@ -117,6 +135,9 @@ export function renderHome({ lang, drops, cityLinks, lastUpdated }) {
     sections: [
       lastUpdated ? { html: `<p class="snap-updated">${escapeHtml(lastUpdated)}</p>` } : null,
       drops.length > 0 ? { title: tr(lang, 'weeklyTrends.title'), html: cardList(drops) } : null,
+      hubLinks.length > 0
+        ? { title: tr(lang, 'productHub.homeTitle'), html: linkList([...hubLinks, ...(hubIndex ? [{ href: hubIndex, label: tr(lang, 'productHub.homeAll') }] : [])]) }
+        : null,
       cityLinks.length > 0 ? { title: tr(lang, 'nav.markets'), html: linkList(cityLinks) } : null,
     ],
   })
@@ -127,9 +148,13 @@ export function renderCity({ lang, city, marketLinks }) {
 }
 
 // `note` is the one visible sentence a page may carry under its heading (the
-// Serbian Kvantaška pijaca pages, see MarketDetails.jsx).
-export function renderMarket({ lang, market, city, cards, note = '' }) {
-  return page({ lang, heading: market, intro: note ? `${city}. ${note}` : city, sections: [{ html: cardList(cards) }] })
+// Serbian Kvantaška pijaca pages, the livestock markets, see MarketDetails.jsx).
+// `cityInHeading`: the generic livestock and green markets, whose heading holds
+// the city ("Stočna pijaca Leskovac"), so the city is not repeated under it.
+export function renderMarket({ lang, market, city, cards, note = '', cityInHeading = false }) {
+  const heading = cityInHeading ? placeLabel(market, city) : market
+  const intro = cityInHeading ? note : note ? `${city}. ${note}` : city
+  return page({ lang, heading, intro, sections: [{ html: cardList(cards) }] })
 }
 
 export function renderCategory({ lang, category, market, city, cards, note = '' }) {
@@ -141,16 +166,92 @@ export function renderCategory({ lang, category, market, city, cards, note = '' 
 // is part of the HTML the server returns. "<" is escaped so no text in a
 // product name can close the script element.
 export const PRODUCT_JSON_LD_ID = 'ld-product'
+// The product-for-all-of-Serbia pages carry their BreadcrumbList the same way.
+export const HUB_JSON_LD_ID = 'ld-hub'
 
-export function renderJsonLd(jsonLd) {
+export function renderJsonLd(jsonLd, id = PRODUCT_JSON_LD_ID) {
   const json = JSON.stringify(jsonLd).replaceAll('<', '\\u003c')
-  return `<script type="application/ld+json" id="${PRODUCT_JSON_LD_ID}">${json}</script>`
+  return `<script type="application/ld+json" id="${id}">${json}</script>`
 }
 
-export function renderProduct({ lang, product, current, cards, jsonLd }) {
+// `hubLink`: { href, label } of the product's "price in all cities" page.
+export function renderProduct({ lang, product, current, cards, jsonLd, note = '', hubLink = null }) {
   return (jsonLd ? renderJsonLd(jsonLd) : '') + page({
     lang,
     heading: product,
-    sections: [{ html: cardList([current, ...cards].filter(Boolean)) }],
+    intro: note,
+    sections: [
+      { html: cardList([current, ...cards].filter(Boolean)) },
+      hubLink ? { html: linkList([hubLink]) } : null,
+    ],
   })
+}
+
+// ---- price of a product in all of Serbia (/cena/<slug>, /price/<slug>) -----------------
+
+const renderTable = ({ headers, rows, keys = [] }) =>
+  [
+    '<div class="snap-table-wrap"><table class="snap-table"><thead><tr>',
+    headers.map((header) => `<th>${escapeHtml(header)}</th>`).join(''),
+    '</tr></thead><tbody>',
+    rows
+      .map(({ href, stale, extra, cells: plain, units = {} }) => {
+        // A price carries its unit ("240 RSD/kg").
+        const cells = plain.map((cell, index) => (units[keys[index]] ? `${cell} ${units[keys[index]]}` : cell))
+        const [first, ...rest] = cells
+        const label = href ? `<a href="${escapeHtml(href)}">${escapeHtml(first)}</a>` : escapeHtml(first)
+        return `<tr${stale || extra ? ' class="snap-stale"' : ''}><td>${label}</td>${rest.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`
+      })
+      .join(''),
+    '</tbody></table></div>',
+  ].join('')
+
+// The page of one hub, from utils/hubView.js's view. Everything a visitor reads
+// (heading, sentences, table with a link to every market) is real HTML; the chart is
+// drawn by the browser, its data comes along as the list of the last weeks.
+export function renderHub({ lang, view, jsonLd, termNote = '' }) {
+  const sections = view.sections.map((section) => ({
+    title: section.heading,
+    html: [
+      section.paragraph ? `<p>${escapeHtml(section.paragraph)}</p>` : '',
+      section.kinds.length > 0 ? `<ul class="snap-plain">${section.kinds.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '',
+      renderTable(section.table),
+    ].join(''),
+  }))
+  return (
+    renderJsonLd(jsonLd, HUB_JSON_LD_ID) +
+    page({
+      lang,
+      heading: view.h1,
+      intro: [view.staleNote, view.intro],
+      leadHtml: [
+        view.introTable
+          ? `<p class="snap-intro">${escapeHtml(view.introTitle)}</p>${renderTable({ headers: view.introTable.headers, rows: view.introTable.rows.map((row) => ({ cells: [row.label, ...row.cells] })) })}<p class="snap-intro">${escapeHtml(view.introFooter)}</p>`
+          : '',
+        ...[view.method, view.synonyms, termNote].filter(Boolean).map((text) => `<p class="snap-intro">${escapeHtml(text)}</p>`),
+      ].join(''),
+      crumbs: view.breadcrumbs,
+      sections: [
+        ...sections,
+        view.excludedNote ? { html: `<p class="snap-fine">${escapeHtml(view.excludedNote)}</p>` } : null,
+        view.weekly
+          ? { title: view.weekly.title, html: renderTable({ headers: view.weekly.headers, rows: view.weekly.rows.map((cells) => ({ cells })) }) }
+          : null,
+      ],
+    })
+  )
+}
+
+// /cena and /price: every product, by category.
+export function renderHubIndex({ lang, view, jsonLd }) {
+  return (
+    renderJsonLd(jsonLd, HUB_JSON_LD_ID) +
+    page({
+      lang,
+      heading: view.h1,
+      intro: view.intro,
+      crumbs: view.breadcrumbs,
+      sections: view.groups.map((group) => ({ title: group.heading, html: linkList(group.links) })),
+    })
+  )
 }

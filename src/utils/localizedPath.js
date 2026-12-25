@@ -8,7 +8,8 @@ import {
 } from './market.js'
 import { getCategoryUrlSlug, resolveCategoryBySlug } from './categoryIcons.js'
 import { buildProductRoute, productMatchesSlug } from './productId.js'
-import { CITY_PATH_PREFIX, isDisclaimerPath, getDisclaimerPath, isFeedbackPath, getFeedbackPath } from '../constants/routeLocales.js'
+import { CITY_PATH_PREFIX, HUB_PATH_PREFIX, isDisclaimerPath, getDisclaimerPath, isFeedbackPath, getFeedbackPath } from '../constants/routeLocales.js'
+import { buildHubIndexRoute, buildHubRoute, findHubBySlug } from './hubRoutes.js'
 
 // Re-localizes the current pathname for `targetLanguage` - swaps the
 // /grad|city prefix and every dynamic segment's word, reusing the exact same
@@ -18,12 +19,19 @@ import { CITY_PATH_PREFIX, isDisclaimerPath, getDisclaimerPath, isFeedbackPath, 
 // Returns null for a static route with no per-language path (e.g. /) or an
 // unresolvable/unknown segment, so the caller can fall back to a plain
 // reload instead of redirecting to a broken URL.
-export function translatePathForLanguage(pathname, rows, targetLanguage) {
+export function translatePathForLanguage(pathname, rows, targetLanguage, hubs = []) {
   if (isDisclaimerPath(pathname)) return getDisclaimerPath(targetLanguage)
   if (isFeedbackPath(pathname)) return getFeedbackPath(targetLanguage)
 
   const segments = pathname.split('/').filter(Boolean)
   if (segments.length === 0) return null
+
+  // /cena, /cena/kupus <-> /price, /price/cabbage
+  if (Object.values(HUB_PATH_PREFIX).includes(segments[0])) {
+    if (segments.length === 1) return buildHubIndexRoute(targetLanguage)
+    const hub = segments.length === 2 ? findHubBySlug(hubs, segments[1]) : null
+    return hub ? buildHubRoute(hub, targetLanguage) : null
+  }
 
   const [prefix, citySlug, marketSlug, categorySlug, productSlug] = segments
   if (!Object.values(CITY_PATH_PREFIX).includes(prefix) || !citySlug) return null

@@ -149,7 +149,8 @@
     "extraPackaging": "Additional packaging",
     "viewAnalytics": "View analytics for {{product}}",
     "noTrend": "No trend",
-    "noTrendTitle": "View price trend since the start of the year"
+    "noTrendTitle": "View price trend since the start of the year",
+    "weightClass": "Weight class"
   },
   "results": {
     "loading": "Loading data...",
@@ -170,7 +171,8 @@
     "label": "Back to top"
   },
   "marketDetails": {
-    "kvantasIntro": "Wholesale market: overview of current prices by product."
+    "kvantasIntro": "Wholesale market: overview of current prices by product.",
+    "tovljeniciNote": "Tovljenici are fattening pigs, raised for slaughter."
   },
   "marketCategoryDetails": {
     "contextHeading": "Current prices for {{category}} ({{market}}, {{city}})",
@@ -225,6 +227,85 @@
       "tooMany": "Too many attempts. Please try again a little later.",
       "generic": "Something went wrong, please try again later."
     }
+  },
+  "productHub": {
+    "indexTitle": "Prices by product",
+    "indexIntro": "Pick a product to see its price at markets in all cities of Serbia.",
+    "homeTitle": "Prices by product",
+    "homeSubtitle": "The price of the same product at markets in every city.",
+    "homeAll": "All prices by product",
+    "emptyIndex": "There are no products to show right now.",
+    "loadError": "The data for this product is not available right now.",
+    "sectionHeading": "{{name}}: price in RSD/{{unit}}",
+    "sectionHeadingNoUnit": "{{name}}: price in RSD",
+    "lead": "{{subject}}: median {{median}}, prices by market from {{min}} to {{max}}, number of markets: {{count}}.",
+    "leadKind": "{{subject}}: median {{median}}, prices by market from {{min}} to {{max}}, number of markets: {{count}}.",
+    "dateOne": "Measured on {{date}}.",
+    "dateRange": "Data from {{from}} to {{to}}.",
+    "sources": "Source: {{sources}}.",
+    "sectionStale": "{{subject}}: no current data. Last recorded price: {{price}} ({{date}}).",
+    "staleNote": "No current data. Last report: {{date}}.",
+    "excludedNote": "Prices more than {{ratio}} times above or below the median of that product look like typing errors. They stay in the table as published but are not counted in the median.",
+    "synonyms": "Also searched as: {{names}}.",
+    "historyTitle": "Weekly median price",
+    "historyNote": "Each point is the median of the prices from at least {{count}} markets in that week.",
+    "weekHeader": "Week starting",
+    "table": {
+      "place": "Market",
+      "city": "City",
+      "kind": "Type",
+      "price": "Typical price",
+      "source": "Source",
+      "date": "Date",
+      "origin": "Origin",
+      "name": "Name",
+      "min": "Price min",
+      "max": "Price max",
+      "note": "Note"
+    },
+    "kind": {
+      "green": "Green market",
+      "market": "Market",
+      "wholesale": "Wholesale (Kvantaš)",
+      "retail": "Retail",
+      "livestock": "Livestock market",
+      "procurement": "Procurement",
+      "farm": "Farm",
+      "dairy": "Dairy plant",
+      "silo": "Silo",
+      "other": "Other"
+    },
+    "kindPlural": {
+      "green": "Green markets",
+      "market": "Markets",
+      "wholesale": "Wholesale markets (Kvantaš)",
+      "retail": "Retail",
+      "livestock": "Livestock markets",
+      "procurement": "Procurement points",
+      "farm": "Farms",
+      "dairy": "Dairy plants",
+      "silo": "Silos",
+      "other": "Other"
+    },
+    "leadClasses": "{{subject}}, median by weight class: {{parts}}. Number of markets: {{count}}.",
+    "leadRange": "{{subject}}: medians by variety from {{min}} to {{max}}, number of varieties: {{varieties}}, number of markets: {{count}}.",
+    "origin": {
+      "domestic": "Domestic",
+      "import": "Import",
+      "importFrom": "Import ({{country}})",
+      "notCounted": "not counted in the median"
+    },
+    "leadOne": "{{subject}}: median {{median}}, number of markets: {{count}}.",
+    "leadClassesKind": "{{subject}}, {{kind}}: median by weight class: {{parts}}. Number of markets: {{count}}.",
+    "method": "The median is calculated by Cene sa pijace from prices published by {{sources}}.",
+    "methodMany": "The median is calculated by Cene sa pijace from prices published by {{sources}}.",
+    "and": " and ",
+    "introTable": {
+      "kind": "Market type",
+      "all": "All markets"
+    },
+    "introTitle": "{{subject}}: median by weight class",
+    "introCounts": "Number of markets: {{counts}}."
   },
   "footer": {
     "tagline": "An independent market portal giving you a fast, clear view of agricultural price trends at green markets across Serbia.",

@@ -31,7 +31,7 @@ export function renderHomepages({ latest, languages }) {
             <ThemeProvider theme={theme}>
               <StaticRouter location="/">
                 <Suspense fallback={<PageSkeleton />}>
-                  <AppContent rows={rows} loading={false} error={null} seed={latest.version} />
+                  <AppContent rows={rows} hubs={latest.hubs ?? []} loading={false} error={null} seed={latest.version} />
                 </Suspense>
               </StaticRouter>
             </ThemeProvider>

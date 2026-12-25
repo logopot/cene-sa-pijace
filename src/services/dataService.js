@@ -33,7 +33,14 @@ async function getJson(url) {
 export async function fetchLatestPrices() {
   const json = await getJson('/data/latest.json')
   dataVersion = json.version ?? ''
-  return { rows: expandRows(json), generatedAt: json.generatedAt, version: dataVersion }
+  return { rows: expandRows(json), hubs: json.hubs ?? [], generatedAt: json.generatedAt, version: dataVersion }
+}
+
+// The data of one "price of a product in all of Serbia" page (public/data/hubs/<slug>.json,
+// written by scripts/generate-data.mjs): { hub, model }. Loaded when such a page opens.
+export async function fetchHub(slug) {
+  const query = dataVersion ? `?v=${encodeURIComponent(dataVersion)}` : ''
+  return getJson(`/data/hubs/${encodeURIComponent(slug)}.json${query}`)
 }
 
 // Full history of one product family (see getFamilySlug in

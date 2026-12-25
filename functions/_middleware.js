@@ -210,6 +210,11 @@ function resolveMeta(pathname) {
         url,
       }
 
+    // The product-for-all-of-Serbia pages and their index: the shared fallback image.
+    case 'hub':
+    case 'hubIndex':
+      return { ...manifestEntryCopy(entry), lang: entry.lang, image: `${SITE_URL}/og-fallback.png`, url }
+
     default:
       return { ...FALLBACK_SR, lang: 'sr', image: `${SITE_URL}/og-fallback.png`, url }
   }
@@ -255,7 +260,8 @@ async function fetchAsset(context, file) {
 // renderProduct in scripts/lib/snapshot.mjs) and is lifted out of it here, so it
 // ends up in <head> of the served HTML instead of inside the #snapshot
 // container the app deletes.
-const PRODUCT_JSON_LD = /^<script type="application\/ld\+json" id="ld-product">[\s\S]*?<\/script>/
+// The product-for-all-of-Serbia pages carry their BreadcrumbList the same way (id "ld-hub").
+const PRODUCT_JSON_LD = /^<script type="application\/ld\+json" id="ld-(?:product|hub)">[\s\S]*?<\/script>/
 
 function splitJsonLd(html) {
   const jsonLd = html.match(PRODUCT_JSON_LD)?.[0] ?? ''

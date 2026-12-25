@@ -21,9 +21,12 @@ import SEO from '../../components/SEO/SEO.jsx'
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx'
 import GlobalFilterBar from '../../components/FilterBar/GlobalFilterBar.jsx'
 import { SITE_URL, getMarketOgImage } from '../../constants/seo.js'
-import { isKvantaskaMarket, kvantaskaMarketCopy, cityInMarketName, marketCopyWithoutCity, staleListingDescription } from '../../utils/seoCopy.js'
+import { isKvantaskaMarket, kvantaskaMarketCopy, cityInMarketName, marketCopyWithoutCity, staleListingDescription, marketGroupCopy, placeLabel } from '../../utils/seoCopy.js'
+import { marketGroupOf, marketGroupFacts } from '../../utils/seoFacts.js'
+import TermNote from '../../components/TermNote/TermNote.jsx'
 import { useFreshness } from '../../hooks/useFreshness.js'
 import { listingStatus } from '../../data/freshness.js'
+import { buildCurrentPriceCheck } from '../../utils/suspiciousPrice.js'
 import NotFound from '../NotFound/NotFound.jsx'
 import {
   StatusSection,
@@ -71,6 +74,8 @@ function MarketDetails({ rows, loading, error }) {
   const pijaca = useMemo(() => resolvePijacaBySlug(rows, grad, marketSlug), [rows, grad, marketSlug])
   const { filteredRows, weekLabel, isFallbackWeek, source } = useMarketData(rows, grad, pijaca)
   const { reference } = useFreshness()
+  // Prices that look like typing errors are never quoted in the description.
+  const priceCheck = useMemo(() => (reference ? buildCurrentPriceCheck(rows, reference) : null), [rows, reference])
 
   useEffect(() => {
     if (grad && pijaca) trackPageEvent('view_market', { market_name: pijaca, city: grad })
@@ -109,9 +114,40 @@ function MarketDetails({ rows, loading, error }) {
     !kvantas && cityInMarketName(pijacaLabel, gradLabel)
       ? marketCopyWithoutCity({ lang: i18n.language, market: pijacaLabel, generic: seoKey.endsWith('Generic') })
       : null
-  const seoCopy = kvantasCopy ?? noCityCopy
-  // Whole list stale: the description makes no claim of current prices.
+  // Generic livestock and green markets: the title says what the market offers, the
+  // description quotes real price ranges (same builder as the edge function).
   const listing = listingStatus(filteredRows, reference)
+  const group = marketGroupOf(pijaca)
+  const groupFacts =
+    group && !listing.noFresh
+      ? marketGroupFacts({
+          kind: group,
+          rows: filteredRows,
+          reference,
+          lang: i18n.language,
+          displayName: (raw) => translateDataValue(t, 'proizvod', raw),
+          unitLabel: (raw) => translateDataValue(t, 'jedMere', raw),
+          isSuspicious: priceCheck?.isSuspicious,
+        })
+      : null
+  const groupCopy = group
+    ? marketGroupCopy({
+        lang: i18n.language,
+        kind: group,
+        market: pijacaLabel,
+        city: gradLabel,
+        stale: listing.noFresh,
+        lastReport: listing.lastReport,
+        animals: groupFacts?.animals,
+        hasVegetables: groupFacts?.hasVegetables,
+        hasFruit: groupFacts?.hasFruit,
+        ranges: groupFacts?.ranges,
+        source: groupFacts?.source,
+        date: groupFacts?.date,
+      })
+    : null
+  const seoCopy = kvantasCopy ?? groupCopy ?? noCityCopy
+  // Whole list stale: the description makes no claim of current prices.
   const staleDescription = listing.noFresh
     ? staleListingDescription({ lang: i18n.language, kind: 'market', market: pijacaLabel, city: gradLabel, lastReport: listing.lastReport })
     : null
@@ -144,9 +180,11 @@ function MarketDetails({ rows, loading, error }) {
             <LuStore />
           </IconWrap>
           <TitleGroup>
-            <MarketTitle>{pijacaLabel}</MarketTitle>
-            <CityLabel>{gradLabel}</CityLabel>
+            {/* A generic livestock / green market's heading holds its city ("Stočna pijaca Leskovac"). */}
+            <MarketTitle>{group ? placeLabel(pijacaLabel, gradLabel) : pijacaLabel}</MarketTitle>
+            {!group && <CityLabel>{gradLabel}</CityLabel>}
             {kvantas && <KvantasIntro>{t('marketDetails.kvantasIntro')}</KvantasIntro>}
+            {group === 'livestock' && <TermNote>{t('marketDetails.tovljeniciNote')}</TermNote>}
           </TitleGroup>
         </PageHeader>
 

@@ -16,11 +16,12 @@ const OG_LOCALE = {
 // app must not add a second copy; once it shows anything else (client-side
 // navigation, or fresher data than the build), the server's copy is stale and
 // is dropped.
-const PRERENDERED_JSON_LD_ID = 'ld-product'
+// The product-for-all-of-Serbia pages carry their BreadcrumbList under their own id.
+const PRERENDERED_JSON_LD_SELECTOR = '#ld-product, #ld-hub'
 
 function getPrerenderedJsonLd() {
   if (typeof document === 'undefined') return null
-  return document.getElementById(PRERENDERED_JSON_LD_ID)
+  return document.querySelector(PRERENDERED_JSON_LD_SELECTOR)
 }
 
 function isPrerenderedJsonLd(jsonLd) {

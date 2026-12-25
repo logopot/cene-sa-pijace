@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { Link } from 'react-router-dom'
 import { SkeletonBlock } from '../../styles/Skeleton.styled.js'
 import { AppIconWrapper } from '../../styles/Card.styled.js'
 
@@ -130,4 +131,18 @@ export const SectionTitle = styled.h2`
 
 export const ChartSkeleton = styled(SkeletonBlock)`
   height: 320px;
+`
+
+// The link to the product's "price in all cities" page.
+export const HubLink = styled(Link)`
+  display: inline-block;
+  font-weight: ${({ theme }) => theme.font.weight.bold};
+  color: ${({ theme }) => theme.colors.primaryGreen};
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: ${({ theme }) => theme.colors.primaryHover};
+    text-decoration: underline;
+  }
 `

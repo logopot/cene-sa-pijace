@@ -146,15 +146,16 @@ test('size, packaging and origin keep products apart', () => {
 
 test('sorted by the size of the drop; ties keep the data order', () => {
   const rows = []
+  // one market each: a market is limited to two cards (MAX_DROPS_PER_MARKET)
   for (const [name, before, now] of [['Mala', 100, 90], ['Velika', 100, 50], ['Srednja', 100, 70], ['Srednja2', 100, 70]]) {
-    rows.push(stips(name, 'M', 45, before), stips(name, 'M', 46, now))
+    rows.push(stips(name, `M-${name}`, 45, before), stips(name, `M-${name}`, 46, now))
   }
   assert.deepEqual(names({ drops: pickWeeklyDrops(rows) }), ['Velika', 'Srednja', 'Srednja2', 'Mala'])
 })
 
 test('at most 12 cards; fewer when fewer qualify; none when none do', () => {
   const many = []
-  for (let i = 1; i <= 20; i += 1) many.push(stips(`P${i}`, 'M', 45, 100), stips(`P${i}`, 'M', 46, 100 - i * 2))
+  for (let i = 1; i <= 20; i += 1) many.push(stips(`P${i}`, `M${i}`, 45, 100), stips(`P${i}`, `M${i}`, 46, 100 - i * 2))
   const result = analyzeWeeklyDrops(many)
   assert.equal(MAX_WEEKLY_DROPS, 12)
   assert.equal(result.drops.length, 12)

@@ -53,8 +53,10 @@ function buildSeries(series, t) {
   return series.map((entry) => ({
     key: entry.key,
     segments: entry.segments ?? [],
-    label: formatSeriesLabel(translateDataValue(t, 'pijaca', entry.pijaca), entry.kind),
-    color: two ? (entry.role === 'reference' ? theme.colors.primaryGreen : theme.colors.jkpBlue) : getSourceColor(entry.source),
+    // A line may bring its own name and color (the product-for-all-of-Serbia pages draw
+    // lines that are neither a market nor a source).
+    label: entry.label ?? formatSeriesLabel(translateDataValue(t, 'pijaca', entry.pijaca), entry.kind),
+    color: entry.color ?? (two ? (entry.role === 'reference' ? theme.colors.primaryGreen : theme.colors.jkpBlue) : getSourceColor(entry.source)),
   }))
 }
 
@@ -135,7 +137,7 @@ function HoverLayer({ series, hover, scalesRef, data }) {
   )
 }
 
-// series: [{ key, role, pijaca, source, kind, segments }] from buildHistorySeries;
+// series: [{ key, role, pijaca, source, kind, segments, label?, color? }] from buildHistorySeries;
 // missingSeries: lines the family has but the chosen variety lacks.
 function PriceHistoryChart({ onInteract, data, series: rawSeries, missingSeries = [] }) {
   const { t, i18n } = useTranslation()

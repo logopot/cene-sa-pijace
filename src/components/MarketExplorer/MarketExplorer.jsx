@@ -8,6 +8,7 @@ import { SITE_URL } from '../../constants/seo.js'
 import Hero from '../Hero/Hero.jsx'
 import GlobalFilterBar from '../FilterBar/GlobalFilterBar.jsx'
 import WeeklyTrends from '../WeeklyTrends/WeeklyTrends.jsx'
+import HomeHubLinks from '../HomeHubLinks/HomeHubLinks.jsx'
 import MarketShowcase from '../MarketShowcase/MarketShowcase.jsx'
 import HowItWorks from '../HowItWorks/HowItWorks.jsx'
 import { StatusSection } from './MarketExplorer.styled.js'
@@ -41,6 +42,7 @@ function MarketExplorer({ rows, loading, error, seed }) {
 
       <WeeklyTrends drops={explorer.weeklyDrops} />
       <MarketShowcase markets={explorer.showcaseMarkets} />
+      <HomeHubLinks />
       <HowItWorks />
     </>
   )

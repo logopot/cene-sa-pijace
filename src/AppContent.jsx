@@ -9,16 +9,18 @@ import Feedback from './pages/Feedback/Feedback.jsx'
 import ScrollToTop from './components/ScrollToTop/ScrollToTop.jsx'
 import ScrollToTopButton from './components/ScrollToTopButton/ScrollToTopButton.jsx'
 import ChunkErrorBoundary, { SlowLoadFallback } from './components/ChunkErrorBoundary/ChunkErrorBoundary.jsx'
-import { loadAnalytics } from './routes/lazyPages.js'
+import { loadAnalytics, loadProductHub } from './routes/lazyPages.js'
+import ProductHubIndex from './pages/ProductHubIndex/ProductHubIndex.jsx'
 import CityDetails from './pages/CityDetails/CityDetails.jsx'
 import MarketDetails from './pages/MarketDetails/MarketDetails.jsx'
 import MarketCategoryDetails from './pages/MarketCategoryDetails/MarketCategoryDetails.jsx'
 import NotFound from './pages/NotFound/NotFound.jsx'
-import { CITY_PATH_PREFIX, DISCLAIMER_PATH, FEEDBACK_PATH, getRouteLanguage } from './constants/routeLocales.js'
+import { CITY_PATH_PREFIX, HUB_PATH_PREFIX, DISCLAIMER_PATH, FEEDBACK_PATH, getRouteLanguage } from './constants/routeLocales.js'
 import { rememberRoute } from './utils/lastRoute.js'
 import { getPageViewTracker } from './utils/pageView.js'
 import { FilterProvider } from './context/FilterContext.jsx'
 import { FreshnessContext } from './context/freshnessContext.js'
+import { HubsContext } from './context/hubsContext.js'
 import { getReference } from './data/freshness.js'
 import { GlobalStyle } from './styles/globalStyle.js'
 import { AppShell, Main } from './App.styled.js'
@@ -26,12 +28,15 @@ import { AppShell, Main } from './App.styled.js'
 // The product page is the only one that pulls in the charting library, so
 // it's split out of the entry bundle and fetched on demand.
 const Analytics = lazy(loadAnalytics)
+const ProductHub = lazy(loadProductHub)
+
+const NO_HUBS = []
 
 // The whole page tree for already-loaded data. Kept free of data fetching so
 // the exact same component renders both in the browser (see App.jsx) and at
 // build time for the homepage prerender (see src/prerender.jsx and
 // scripts/prerender-home.mjs).
-function AppContent({ rows, loading, error, seed }) {
+function AppContent({ rows, hubs = NO_HUBS, loading, error, seed }) {
   const location = useLocation()
   const { i18n } = useTranslation()
 
@@ -64,6 +69,7 @@ function AppContent({ rows, loading, error, seed }) {
 
   return (
     <FreshnessContext.Provider value={getReference(rows)}>
+    <HubsContext.Provider value={hubs}>
     <FilterProvider rows={rows}>
       <AppShell>
         <GlobalStyle />
@@ -106,6 +112,15 @@ function AppContent({ rows, loading, error, seed }) {
               </Fragment>
             ))}
 
+            {/* The price of a product in all of Serbia: /cena, /cena/:hubSlug (sr) and
+                /price, /price/:hubSlug (en). A slug of either language resolves. */}
+            {Object.values(HUB_PATH_PREFIX).map((prefix) => (
+              <Fragment key={prefix}>
+                <Route path={`/${prefix}`} element={<ProductHubIndex key={location.key} loading={loading} />} />
+                <Route path={`/${prefix}/:hubSlug`} element={<ProductHub key={location.key} loading={loading} />} />
+              </Fragment>
+            ))}
+
             {/* One route per language's disclaimer path (see routeLocales.js),
                 all rendering the same DisclaimerPage component. */}
             {Object.values(DISCLAIMER_PATH).map((path) => (
@@ -123,6 +138,7 @@ function AppContent({ rows, loading, error, seed }) {
         <ScrollToTopButton />
       </AppShell>
     </FilterProvider>
+    </HubsContext.Provider>
     </FreshnessContext.Provider>
   )
 }

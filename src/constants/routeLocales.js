@@ -16,6 +16,17 @@ export function getCityPathPrefix(language) {
   return CITY_PATH_PREFIX[language] ?? CITY_PATH_PREFIX[DEFAULT_LANGUAGE]
 }
 
+// The leading path segment of the "price of a product in all of Serbia" pages:
+// /cena and /cena/<slug> (sr), /price and /price/<slug> (en). See utils/hubRoutes.js.
+export const HUB_PATH_PREFIX = {
+  sr: 'cena',
+  en: 'price',
+}
+
+export function getHubPathPrefix(language) {
+  return HUB_PATH_PREFIX[language] ?? HUB_PATH_PREFIX[DEFAULT_LANGUAGE]
+}
+
 // Per-language URL word for each category, keyed by the canonical
 // CATEGORIES[].slug (NOT the URL word itself) - e.g. the canonical "fruit"
 // reads "voce" in a Serbian URL and "fruits" in an English one.
@@ -137,14 +148,17 @@ export function isFeedbackPath(pathname) {
   return Object.values(FEEDBACK_PATH).includes(pathname)
 }
 
-// The language a URL is written in: "sr" for /grad/..., /predlozi,
-// /odricanje-od-odgovornosti; "en" for /city/..., /feedback, /disclaimer. null for a
+// The language a URL is written in: "sr" for /grad/..., /cena/..., /predlozi,
+// /odricanje-od-odgovornosti; "en" for /city/..., /price/..., /feedback, /disclaimer. null for a
 // path that belongs to no language (the homepage "/", unknown paths) - there the
 // visitor's saved choice (else "sr") decides. The page language follows this, so
 // an address always shows the language it is written in, whatever is saved.
 export function getRouteLanguage(pathname) {
   if (typeof pathname !== 'string') return null
   for (const [language, prefix] of Object.entries(CITY_PATH_PREFIX)) {
+    if (pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`)) return language
+  }
+  for (const [language, prefix] of Object.entries(HUB_PATH_PREFIX)) {
     if (pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`)) return language
   }
   for (const [language, path] of Object.entries(DISCLAIMER_PATH)) {

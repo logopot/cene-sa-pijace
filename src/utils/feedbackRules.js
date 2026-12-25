@@ -95,12 +95,16 @@ export function validateFeedback(input) {
 }
 
 // Coarse kind of page the visitor came from, for the GA4 "feedback_open" event:
-// home, city, market, category, product or other (also when there is no page).
+// home, city, market, category, product, product_hub (the price-of-a-product-in-all-
+// of-Serbia pages and their index) or other (also when there is no page).
 // Never the path itself, so no product or market name leaves the site.
 export function pageTypeFromPath(path) {
   if (!isValidFromPath(path)) return 'other'
   if (path === '/') return 'home'
   const segments = path.split('/').filter(Boolean)
+  // /cena, /cena/<slug>, /price, /price/<slug> (constants/routeLocales.js's HUB_PATH_PREFIX;
+  // no imports in this file, so the two words are repeated here).
+  if (segments[0] === 'cena' || segments[0] === 'price') return segments.length <= 2 ? 'product_hub' : 'other'
   if (segments[0] === 'grad' || segments[0] === 'city') {
     return ['city', 'market', 'category', 'product'][segments.length - 2] ?? 'other'
   }

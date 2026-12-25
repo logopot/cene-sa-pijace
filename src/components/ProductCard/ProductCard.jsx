@@ -17,6 +17,7 @@ import { weeklyDropDefault } from "../../constants/weeklyDropText.js";
 import { freshnessDefault } from "../../constants/freshnessText.js";
 
 import { buildProductRoute } from "../../utils/productId.js";
+import { weightClassOf } from "../../utils/offers.js";
 import {
   CardLink,
   StyledCard,
@@ -77,6 +78,8 @@ function ProductCard({ row, selection, change }) {
     translateDataValue(t, "poreklo", row.Poreklo),
   );
   const ponuda = translateDataValue(t, "ponuda", row.Ponuda);
+  // Pigs of 80-120 kg and of over 120 kg are two prices of one product: the card says which.
+  const weightClass = weightClassOf(row)?.[i18n.language === "en" ? "en" : "sr"] ?? "";
   // JKP archive rows already carry their own attributed Source (see
   // scripts/jkp-scraper); only STIPS rows need the marketInfo.json lookup.
   const sourceLabel = row.Source || getSourceLabel(grad, pijaca);
@@ -112,6 +115,7 @@ function ProductCard({ row, selection, change }) {
       { key: "packaging", label: t("productCard.packaging"), value: pakovanje },
     ],
     [
+      { key: "weightClass", label: t("productCard.weightClass"), value: weightClass },
       { key: "origin", label: t("productCard.origin"), value: poreklo },
       { key: "offer", label: t("productCard.offer"), value: ponuda },
     ],

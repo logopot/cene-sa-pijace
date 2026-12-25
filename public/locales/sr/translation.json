@@ -149,7 +149,8 @@
     "extraPackaging": "Dodatno pakovanje",
     "viewAnalytics": "Prikaži analitiku za {{product}}",
     "noTrend": "Bez trenda",
-    "noTrendTitle": "Pogledaj kretanje cene od početka godine"
+    "noTrendTitle": "Pogledaj kretanje cene od početka godine",
+    "weightClass": "Težinska klasa"
   },
   "results": {
     "loading": "Učitavanje podataka...",
@@ -170,7 +171,8 @@
     "label": "Nazad na vrh"
   },
   "marketDetails": {
-    "kvantasIntro": "Kvantaška pijaca, popularno Kvantaš: pregled aktuelnih cena po proizvodima."
+    "kvantasIntro": "Kvantaška pijaca, popularno Kvantaš: pregled aktuelnih cena po proizvodima.",
+    "tovljeniciNote": "Tovljenici su svinje u tovu, namenjene klanju."
   },
   "marketCategoryDetails": {
     "contextHeading": "Aktuelne cene za {{category}} ({{market}}, {{city}})",
@@ -225,6 +227,85 @@
       "tooMany": "Previše pokušaja. Pokušajte ponovo malo kasnije.",
       "generic": "Nije uspelo, pokušaj ponovo kasnije."
     }
+  },
+  "productHub": {
+    "indexTitle": "Cene po proizvodu",
+    "indexIntro": "Izaberite proizvod da vidite njegovu cenu na pijacama u svim gradovima Srbije.",
+    "homeTitle": "Cene po proizvodu",
+    "homeSubtitle": "Cena istog proizvoda na pijacama u svim gradovima.",
+    "homeAll": "Sve cene po proizvodu",
+    "emptyIndex": "Trenutno nema proizvoda za prikaz.",
+    "loadError": "Podaci za ovaj proizvod trenutno nisu dostupni.",
+    "sectionHeading": "{{name}}: cena u RSD/{{unit}}",
+    "sectionHeadingNoUnit": "{{name}}: cena u RSD",
+    "lead": "{{subject}}: medijana {{median}}, cene po mestima od {{min}} do {{max}}, broj mesta: {{count}}.",
+    "leadKind": "{{subject}}: medijana {{median}}, cene po mestima od {{min}} do {{max}}, broj mesta: {{count}}.",
+    "dateOne": "Datum merenja: {{date}}.",
+    "dateRange": "Podaci od {{from}} do {{to}}.",
+    "sources": "Izvor: {{sources}}.",
+    "sectionStale": "{{subject}}: nema aktuelnih podataka. Poslednja zabeležena cena: {{price}} ({{date}}).",
+    "staleNote": "Nema aktuelnih podataka. Poslednja prijava: {{date}}.",
+    "excludedNote": "Cene koje su više od {{ratio}} puta veće ili manje od medijane tog proizvoda izgledaju kao greška u unosu. Ostaju u tabeli kako su objavljene, ali nisu uračunate u medijanu.",
+    "synonyms": "Drugi nazivi: {{names}}.",
+    "historyTitle": "Nedeljna medijana cene",
+    "historyNote": "Svaka tačka je medijana cena iz najmanje {{count}} mesta u toj nedelji.",
+    "weekHeader": "Nedelja od",
+    "table": {
+      "place": "Mesto",
+      "city": "Grad",
+      "kind": "Vrsta",
+      "price": "Najčešća cena",
+      "source": "Izvor",
+      "date": "Datum",
+      "origin": "Poreklo",
+      "name": "Naziv",
+      "min": "Cena min",
+      "max": "Cena max",
+      "note": "Napomena"
+    },
+    "kind": {
+      "green": "Zelena pijaca",
+      "market": "Pijaca",
+      "wholesale": "Kvantaš (veleprodaja)",
+      "retail": "Maloprodaja",
+      "livestock": "Stočna pijaca",
+      "procurement": "Otkup",
+      "farm": "Gazdinstvo",
+      "dairy": "Mlekara",
+      "silo": "Silos",
+      "other": "Ostalo"
+    },
+    "kindPlural": {
+      "green": "Zelene pijace",
+      "market": "Pijace",
+      "wholesale": "Kvantaške pijace (veleprodaja)",
+      "retail": "Maloprodaja",
+      "livestock": "Stočne pijace",
+      "procurement": "Otkupna mesta",
+      "farm": "Gazdinstva",
+      "dairy": "Mlekare",
+      "silo": "Silosi",
+      "other": "Ostalo"
+    },
+    "leadClasses": "{{subject}}, medijana po težinskim klasama: {{parts}}. Broj mesta: {{count}}.",
+    "leadRange": "{{subject}}: medijane po sortama od {{min}} do {{max}}, broj sorti: {{varieties}}, broj mesta: {{count}}.",
+    "origin": {
+      "domestic": "Domaće",
+      "import": "Uvoz",
+      "importFrom": "Uvoz ({{country}})",
+      "notCounted": "nije uračunato u medijanu"
+    },
+    "leadOne": "{{subject}}: medijana {{median}}, broj mesta: {{count}}.",
+    "leadClassesKind": "{{subject}}, {{kind}}: medijana po težinskim klasama: {{parts}}. Broj mesta: {{count}}.",
+    "method": "Medijanu računa Cene sa pijace na osnovu cena koje objavljuje {{sources}}.",
+    "methodMany": "Medijanu računa Cene sa pijace na osnovu cena koje objavljuju {{sources}}.",
+    "and": " i ",
+    "introTable": {
+      "kind": "Tip mesta",
+      "all": "Sva mesta"
+    },
+    "introTitle": "{{subject}}: medijana po težinskim klasama",
+    "introCounts": "Broj mesta: {{counts}}."
   },
   "footer": {
     "tagline": "Nezavisni pijačni portal koji omogućava brz i jasan uvid u kretanje cena poljoprivrednih proizvoda na pijacama širom Srbije.",

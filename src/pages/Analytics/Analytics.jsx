@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useParams } from 'react-router-dom'
 import { Alert, Container } from 'react-bootstrap'
@@ -8,6 +8,8 @@ import { translateDataValue } from '../../utils/translateValue.js'
 import { resolveGradBySlug, resolvePijacaBySlug, buildCityRoute, buildMarketRoute, buildMarketCategoryRoute } from '../../utils/market.js'
 import { trackEvent } from '../../utils/analytics.js'
 import SourceLink from '../../components/SourceLink/SourceLink.jsx'
+import TermNote from '../../components/TermNote/TermNote.jsx'
+import { TOVLJENICI } from '../../data/livestockTerms.js'
 import { getReference } from '../../data/freshness.js'
 import { freshnessDefault } from '../../constants/freshnessText.js'
 import { formatPriceValue } from '../../utils/price.js'
@@ -23,7 +25,9 @@ import SEO from '../../components/SEO/SEO.jsx'
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx'
 import GlobalFilterBar from '../../components/FilterBar/GlobalFilterBar.jsx'
 import { SITE_URL, getProductOgImage } from '../../constants/seo.js'
-import { productCopy, placeWithComma } from '../../utils/seoCopy.js'
+import { productCopy, placeWithComma, hubLinkLabel } from '../../utils/seoCopy.js'
+import { HubsContext } from '../../context/hubsContext.js'
+import { findHubByProductName, buildHubRoute } from '../../utils/hubRoutes.js'
 import { rowsForMarket, productFacts, productVariant } from '../../utils/seoFacts.js'
 import { getSourceLabel } from '../../utils/marketTime.js'
 import NotFound from '../NotFound/NotFound.jsx'
@@ -41,12 +45,14 @@ import {
   SourceLabel,
   Section,
   SectionTitle,
+  HubLink,
 } from './Analytics.styled.js'
 
 function Analytics({ rows, loading, error }) {
   const { t, i18n } = useTranslation()
   const { citySlug, marketSlug, categorySlug, productSlug } = useParams()
   const location = useLocation()
+  const hubs = useContext(HubsContext)
 
   const grad = useMemo(() => resolveGradBySlug(rows, citySlug), [rows, citySlug])
   const pijaca = useMemo(() => resolvePijacaBySlug(rows, grad, marketSlug), [rows, grad, marketSlug])
@@ -131,6 +137,8 @@ function Analytics({ rows, loading, error }) {
 
   const Icon = getCategoryIcon(identity.kategorija)
   const productName = translateDataValue(t, 'proizvod', identity.proizvod)
+  // The page "price of this product in all of Serbia", when the product has one.
+  const productHub = findHubByProductName(hubs, identity.proizvod)
   const gradLabel = market ? translateDataValue(t, 'grad', market.grad) : null
   const pijacaLabel = market ? translateDataValue(t, 'pijaca', market.pijaca) : null
   const jedMereLabel =
@@ -210,6 +218,7 @@ function Analytics({ rows, loading, error }) {
                   {placeWithComma(pijacaLabel, gradLabel)}
                 </MarketSubtitle>
               )}
+              {identity.proizvod === TOVLJENICI && <TermNote>{t('marketDetails.tovljeniciNote')}</TermNote>}
             </div>
           </TitleGroup>
 
@@ -270,6 +279,14 @@ function Analytics({ rows, loading, error }) {
           <SectionTitle>{t('analytics.comparisonTitle')}</SectionTitle>
           <CityComparisonChart data={analytics.cityComparison} highlightGrad={market?.grad} />
         </Section>
+
+        {productHub && (
+          <Section>
+            <HubLink to={buildHubRoute(productHub, i18n.language)}>
+              {hubLinkLabel(i18n.language, { name: i18n.language === 'en' ? productHub.en : productHub.sr, gen: productHub.gen })}
+            </HubLink>
+          </Section>
+        )}
       </Container>
     </>
   )

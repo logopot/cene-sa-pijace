@@ -134,17 +134,28 @@ export const PREFERRED_SOURCE_BY_MARKET = {
 - **Add a market:** add a line, rebuild. **Change the winner:** change the value, rebuild. **Remove the rule:** delete the line (or empty the object), rebuild - both sources show again. The build log says what was dropped (`source preference: ...`) and warns about a market that has both sources but no line here, and about a rule that would leave a market empty (it is then not applied).
 - Pages made priceless by the rule do not count towards the build's 5% safety limit for "routes with no price" (that limit is there to catch a broken scrape).
 
+## 🧺 Cena proizvoda u celoj Srbiji (`/cena`, `/price`)
+
+Stranice `/cena/<slug>` (sr) i `/price/<slug>` (en) prikazuju cenu jednog proizvoda na svim pijacama (npr. `/cena/kupus`, `/price/cabbage`), plus pregled svih proizvoda na `/cena` i `/price`.
+
+- **Grupe** su u `src/data/productHubs.js`: stabilan slug, sr/en naziv, `gen` (genitiv za naslov „Cena kupusa u Srbiji“; bez njega naslov je „Kupus – cena u Srbiji“), nazivi iz sheet-a koji se spajaju, sinonimi i podvarijante (beli/crveni krompir…). Naziv iz sheet-a koji nijedna grupa ne navodi dobija sopstvenu grupu uz upozorenje u build logu.
+- **Kada stranica postoji:** grupa ima sveže cene sa najmanje 3 tržišta (`src/data/hubLimits.js`). Jednom kad je postojala, ne nestaje: ako podaci zastare ostaje 200 sa napomenom i poslednjom cenom.
+- **Računanje** (`src/utils/productHub.js`): samo sveži zapisi, cene koje izgledaju kao greška u unosu (`suspiciousPrice.js`) se ne računaju, jedinice mere se nikad ne mešaju (svaka ima svoj odeljak), kvantaš/zelena/maloprodaja/otkup/gazdinstvo su obeleženi i sumirani odvojeno, istorija je nedeljna medijana (tačka tek sa 3+ tržišta; prekidi duži od 3 nedelje se ne spajaju).
+- **Izlaz builda:** `public/data/hubs/<slug>.json` (model), lista `hubs` u `latest.json`, HTML snapshot (`/snap/cena/…`), unosi u SEO manifest i sitemap. Tekst stranice gradi `src/utils/hubView.js` — isti kod za snapshot i za React stranicu. JSON-LD je samo BreadcrumbList.
+- **Linkovi:** sa stranice proizvoda („Cena kupusa u svim gradovima“), sa početne („Cene po proizvodu“, `src/data/homeHubs.js`) i sa `/cena`.
+- GA4: `page_view` ima `page_type` = `product_hub` za ove stranice.
+
 ## 📈 GA4 događaji
 
 All events go through `src/utils/analytics.js` (string parameters trimmed and lowercased, empty ones dropped, no personal data). The gtag snippet in `index.html` is configured with `send_page_view: false`: the single `page_view` of every page comes from `src/utils/pageView.js`.
 
 | Događaj | Kada okida | Parametri | Ključni događaj |
 |---|---|---|---|
-| `page_view` | once after the first load and after every route change, **after** the page has set its `document.title` and canonical (waits for the `<head>` to settle, max 3 s; never twice for the same URL) | `page_title`, `page_location`, `page_path` (sent as they are, not lowercased) | ne |
+| `page_view` | once after the first load and after every route change, **after** the page has set its `document.title` and canonical (waits for the `<head>` to settle, max 3 s; never twice for the same URL) | `page_title`, `page_location`, `page_path` (sent as they are, not lowercased), `page_type` (`home`, `city`, `market`, `category`, `product`, `product_hub` for `/cena`, `/cena/<slug>`, `/price`, `/price/<slug>`, or `other`) | ne |
 | `view_product` | once per visit of a product page, when its data is loaded | `product_name`, `market`, `market_name`, `city`, `category` | ne |
 | `view_price_history` | NOT automatic: first hover/tap/click on the price-history chart or on its variety tabs, at most once per product page visit | same as `view_product` | ne |
 | `view_market` | market page opened | `market_name`, `city` | ne |
-| `click_source_link` | click on the link to the official source on a product page (only STIPS and JKP Beogradske pijace have a link); sent with `transport_type: beacon` | `source` (`stips` / `jkp`), `page_type`, `product_name` | ne |
+| `click_source_link` | click on the link to the official source on a product page (only STIPS and JKP Beogradske pijace have a link); sent with `transport_type: beacon` | `link_source` (`stips` / `jkp`), `page_type`, `product_name` | ne |
 | `search_submit` | search button clicked | `city`, `category`, `market` | **da** |
 | `filter_city` | user picks a city | `city` | ne |
 | `filter_category` | user picks a category (`all` = every category) | `category` | ne |
@@ -154,14 +165,14 @@ All events go through `src/utils/analytics.js` (string parameters trimmed and lo
 | `feedback_open` | suggestions form opened | `from_page_type` (`home`, `city`, `market`, `category`, `product`, `other`; never the path) | ne |
 | `feedback_submit` | suggestions form sent successfully (nothing the visitor wrote is ever sent) | - | **da** |
 
-`page_type` in `click_source_link` uses the same values as `from_page_type`. Scroll depth comes from GA4 Enhanced Measurement.
+`page_type` in `click_source_link` uses the same values as `from_page_type`. The parameter of `click_source_link` is called `link_source` (it was `source`): GA4 reserves `source`, `medium` and `campaign` for traffic attribution, so a custom parameter with such a name gets mixed up with it in reports. No other event sends `source`, `medium` or `campaign`. Scroll depth comes from GA4 Enhanced Measurement.
 
 **Debug.** Open any page with `?ga_debug=1`: for the rest of that browser session every event carries `debug_mode: true` and shows up in GA4 -> Admin -> DebugView. Without the parameter nothing changes.
 
 **Manual settings in GA4** (cannot be done from the code):
 1. Admin -> Data streams -> the web stream -> Enhanced measurement -> gear icon -> turn **off** "Page changes based on browser history events". The app sends its own `page_view` after each route change; with this option on, GA4 would add a second one at the moment of the URL change, carrying the previous page's title.
 2. Admin -> Events: mark only `search_submit` and `feedback_submit` as key events (turn off the key-event flag on anything else, e.g. `view_product`, `view_price_history`).
-3. If you want `market`, `market_name`, `city`, `category`, `product_name`, `source`, `page_type`, `from_page_type` in reports: Admin -> Custom definitions -> create event-scoped custom dimensions with those parameter names.
+3. If you want `market`, `market_name`, `city`, `category`, `product_name`, `link_source`, `page_type`, `from_page_type` in reports: Admin -> Custom definitions -> create event-scoped custom dimensions with those parameter names.
 
 ## 💬 Feedback forma: podešavanje
 

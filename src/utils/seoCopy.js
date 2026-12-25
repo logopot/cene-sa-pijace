@@ -8,6 +8,8 @@
 // Nothing here invents data: every number, source and date is passed in from
 // the page's own rows.
 
+import { LIVESTOCK_TERMS } from '../data/livestockTerms.js'
+
 export const TITLE_MAX = 60
 export const DESCRIPTION_MAX = 155
 
@@ -274,6 +276,186 @@ function productCopyEn({ name, market, city, min, max, unit, source, date, varia
   return { title, description }
 }
 
+// ------------------------------------------- generic livestock and green markets
+
+// "Stočna pijaca Leskovac – cene svinja, prasadi, jagnjadi" and "Zelena pijaca Pančevo –
+// cene voća i povrća" (the market's generic name plus its city, then what the market
+// really offers - only animals with a fresh price, only categories with a fresh price).
+// facts come from marketGroupFacts (utils/seoFacts.js) and ride in the manifest:
+//   kind 'livestock' | 'green'; animals [key]; hasVegetables; hasFruit;
+//   ranges [{ name, min, max, unit }]; source; date.
+// A market whose whole list is stale keeps its old title without the word "current"
+// ("... - Pregled cena") and gets no price ranges (its description is the stale one).
+const MAX_TITLE_ANIMALS = 3
+const MAX_RANGES_IN_DESCRIPTION = 3
+
+const termByKey = Object.values(LIVESTOCK_TERMS).reduce((map, term) => map.set(term.key, term), new Map())
+const capitalize = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
+
+function legacyMarketTitle(lang, market, city, stale) {
+  if (lang === 'en') return `${market} (${city}) - ${stale ? 'Price Overview' : 'Current Price Overview'}`
+  return `${market} (${city}) - ${stale ? 'Pregled cena' : 'Pregled aktuelnih cena'}`
+}
+
+function legacyMarketDescription(lang, market, city) {
+  return lang === 'en'
+    ? `Fresh product prices at ${market} in ${city}. Check the offer before you go shopping.`
+    : `Sveže cene proizvoda: ${market}, ${city}. Proverite ponudu pre odlaska u kupovinu.`
+}
+
+function rangeText({ min, max }) {
+  return min === max ? formatPrice(min) : `${formatPrice(min)}–${formatPrice(max)}`
+}
+
+// "tovljenici 230–250, prasad 350–450 RSD/kg": the unit once at the end when every
+// range has the same one, otherwise after each range.
+function rangesText(ranges) {
+  const units = new Set(ranges.map((range) => range.unit))
+  const common = units.size === 1
+  const unitOf = (unit) => (unit ? `RSD/${unit}` : 'RSD')
+  const parts = ranges.map((range) => `${range.name} ${rangeText(range)}${common ? '' : ` ${unitOf(range.unit)}`}`)
+  return `${parts.join(', ')}${common ? ` ${unitOf(ranges[0].unit)}` : ''}`
+}
+
+export function marketGroupCopy({ lang, kind, market, city, stale = false, lastReport = '', animals = [], hasVegetables = false, hasFruit = false, ranges = [], source = '', date = '' }) {
+  const place = placeLabel(market, city)
+  const en = lang === 'en'
+
+  if (stale) {
+    return {
+      title: legacyMarketTitle(lang, market, city, true),
+      description: staleListingDescription({ lang, kind: 'market', market, city, lastReport }),
+    }
+  }
+
+  let subjects = ''
+  if (kind === 'livestock') {
+    const words = animals.map((key) => termByKey.get(key)?.title[lang] ?? termByKey.get(key)?.title.sr).filter(Boolean)
+    const candidates = []
+    for (let count = Math.min(words.length, MAX_TITLE_ANIMALS); count >= 1; count -= 1) {
+      const list = words.slice(0, count)
+      candidates.push(en ? `${place} – Prices of ${list.map(capitalize).join(', ')}` : `${place} – cene ${list.join(', ')}`)
+    }
+    subjects = candidates.length > 0 ? fit(candidates, TITLE_MAX) : ''
+  } else if (hasVegetables && hasFruit) {
+    subjects = en ? `${place} – Fruit and Vegetable Prices` : `${place} – cene voća i povrća`
+  } else if (hasVegetables) {
+    subjects = en ? `${place} – Vegetable Prices` : `${place} – cene povrća`
+  } else if (hasFruit) {
+    subjects = en ? `${place} – Fruit Prices` : `${place} – cene voća`
+  }
+  const title = subjects || legacyMarketTitle(lang, market, city, false)
+
+  if (ranges.length === 0) return { title, description: legacyMarketDescription(lang, market, city) }
+  const tail = (withDate) => (source ? closed(` ${en ? 'Source' : 'Izvor'}: ${source}${withDate && date ? `, ${date}` : ''}`) : '')
+  const candidates = []
+  for (let count = Math.min(ranges.length, MAX_RANGES_IN_DESCRIPTION); count >= 1; count -= 1) {
+    const body = `${place}: ${rangesText(ranges.slice(0, count))}.`
+    candidates.push(`${body}${tail(true)}`, `${body}${tail(false)}`)
+  }
+  return { title, description: fit(candidates, DESCRIPTION_MAX) }
+}
+
+// ------------------------------------------------ price of a product in all of Serbia
+
+// The pages /cena/<slug> (sr) and /price/<slug> (en), see utils/productHub.js.
+// facts: { name, gen, median, min, max, markets, unit, sources: ['STIPS', 'JKP'],
+//   dateFrom, dateTo, stale, lastDate }. The numbers are the page's own primary
+// section: the one unit of measure with the most markets (never a mix of units).
+// Names are the groups' own (data/productHubs.js); `gen` is the Serbian genitive
+// ("kupusa") that makes "Cena kupusa u Srbiji"; without it the heading reads
+// "Kupus – cena u Srbiji".
+
+// "Cena kupusa u Srbiji" / "Kupus – cena u Srbiji" / "Cabbage price in Serbia".
+// "fattening pigs" -> "Fattening Pigs": English titles are in title case.
+const SMALL_WORDS = new Set(['of', 'for', 'in', 'and', 'or', 'on', 'the', 'to', 'with'])
+export function titleCase(text) {
+  return text.replace(/[^\s(]+/g, (word, offset) => (offset > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+}
+
+export function hubHeading(lang, { name, gen }) {
+  if (lang === 'en') return `${name} price in Serbia`
+  return gen ? `Cena ${gen} u Srbiji` : `${name} – cena u Srbiji`
+}
+
+// "Cena kupusa u svim gradovima" - the link on a product's page.
+export function hubLinkLabel(lang, { name, gen }) {
+  if (lang === 'en') return `${name} price in all cities`
+  return gen ? `Cena ${gen} u svim gradovima` : `${name} – cena u svim gradovima`
+}
+
+const priceUnit = (unit) => (unit ? `RSD/${unit}` : 'RSD')
+// Prices are shown in whole dinars on these pages.
+const whole = (value) => formatPrice(Math.round(value))
+const spanText = (min, max) => (Math.round(min) === Math.round(max) ? whole(min) : `${whole(min)}–${whole(max)}`)
+
+// facts: the numbers of one page (utils/hubView.js's hubFactsOf), by `mode`:
+//   main     subject (the section's name), median, min, max (the lowest and highest
+//            price by market), markets
+//   classes  subject, parts [{ label, median }] (one per weight class), markets
+//   range    subject, min, max (the lowest and the highest median of the varieties),
+//            varieties, markets
+// plus unit, sources, dateFrom, dateTo - or, when stale, lastDate and the last price.
+export function hubCopy(lang, facts) {
+  const { name, gen, kindLabel = '', mode = 'main', median, min, max, markets, unit, parts = [], varieties = 0, sources = [], dateFrom, dateTo, stale, lastDate } = facts
+  const subject = facts.subject || name
+  const en = lang === 'en'
+  const title = fit(
+    en
+      ? [`${titleCase(name)} Prices at Markets in Serbia`, `${titleCase(name)} Prices in Serbia`]
+      : gen
+        ? [`Cena ${gen} na pijacama u Srbiji`, `Cena ${gen} u Srbiji`]
+        : [`${name} – cena na pijacama u Srbiji`, `${name} – cena u Srbiji`],
+    TITLE_MAX,
+  )
+  if (min === null || min === undefined) return { title, description: en ? `${name}: price in Serbia.` : `${name}: cena u Srbiji.` }
+
+  if (stale) {
+    const last = `${spanText(min, max)} ${priceUnit(unit)}`
+    const sentence = en
+      ? `${subject}: No current data. Last recorded price: ${last} (${lastDate}).`
+      : `${subject}: Nema aktuelnih podataka. Poslednja zabeležena cena: ${last} (${lastDate}).`
+    return { title, description: fit([sentence], DESCRIPTION_MAX) }
+  }
+
+  const from = dateFrom && dateTo && dateFrom !== dateTo ? `${dateFrom} – ${dateTo}` : dateTo || dateFrom
+  const where = sources.length > 0 ? sources.join(en ? ' and ' : ' i ') : ''
+  const tail = (withDate) => (where ? closed(` ${en ? 'Source' : 'Izvor'}: ${where}${withDate && from ? `, ${from}` : ''}`) : '')
+  const u = priceUnit(unit)
+  let body
+  if (mode === 'classes') {
+    const list = parts.map((part) => `${part.label} ${whole(part.median)}`).join(', ')
+    const kind = kindLabel ? `, ${kindLabel}` : ''
+    body = en
+      ? `${subject}${kind}: ${list} ${u} (medians), number of markets: ${markets}.`
+      : `${subject}${kind}: ${list} ${u} (medijane), broj mesta: ${markets}.`
+  } else if (mode === 'range') {
+    body = en
+      ? `${subject}: medians by variety from ${whole(min)} to ${whole(max)} ${u}, number of markets: ${markets}.`
+      : `${subject}: medijane po sortama od ${whole(min)} do ${whole(max)} ${u}, broj mesta: ${markets}.`
+  } else {
+    const kind = kindLabel ? `, ${kindLabel}` : ''
+    body = en
+      ? `${subject}${kind}: median ${whole(median)} ${u}, prices by market from ${whole(min)} to ${whole(max)}, number of markets: ${markets}.`
+      : `${subject}${kind}: medijana ${whole(median)} ${u}, cene po mestima od ${whole(min)} do ${whole(max)}, broj mesta: ${markets}.`
+  }
+  void varieties
+  return { title, description: fit([`${body}${tail(true)}`, `${body}${tail(false)}`, body], DESCRIPTION_MAX) }
+}
+
+// /cena and /price
+export function hubIndexCopy(lang) {
+  return lang === 'en'
+    ? {
+        title: 'Prices by Product at Markets in Serbia',
+        description: 'Prices of vegetables, fruit, meat, dairy and grains at markets in Serbia. Pick a product and compare prices across all cities.',
+      }
+    : {
+        title: 'Cene po proizvodu na pijacama u Srbiji',
+        description: 'Cene povrća, voća, mesa, mlečnih proizvoda i žitarica na pijacama u Srbiji. Izaberite proizvod i uporedite cene u svim gradovima.',
+      }
+}
+
 // ------------------------------------------------------- manifest entry glue
 
 // The edge function and the build both turn a manifest entry (see
@@ -294,6 +476,44 @@ export function manifestEntryCopy(entry) {
       variant: entry.vr,
       stale: Boolean(entry.st),
       lastDate: entry.lp,
+    })
+  }
+  if (entry.type === 'hub') {
+    return hubCopy(entry.lang, {
+      name: entry.nm,
+      gen: entry.gn,
+      subject: entry.sj,
+      kindLabel: entry.kl,
+      mode: entry.mo,
+      parts: (entry.pt ?? []).map(([label, median]) => ({ label, median })),
+      varieties: entry.vc,
+      median: entry.md,
+      min: entry.mn,
+      max: entry.mx,
+      markets: entry.ct,
+      unit: entry.un,
+      sources: entry.so,
+      dateFrom: entry.df,
+      dateTo: entry.dt,
+      stale: Boolean(entry.st),
+      lastDate: entry.lp,
+    })
+  }
+  if (entry.type === 'hubIndex') return hubIndexCopy(entry.lang)
+  if (entry.type === 'market' && entry.kd) {
+    return marketGroupCopy({
+      lang: entry.lang,
+      kind: entry.kd,
+      market: entry.market,
+      city: entry.city,
+      stale: Boolean(entry.ns),
+      lastReport: entry.lr ?? '',
+      animals: entry.an,
+      hasVegetables: Boolean(entry.hv),
+      hasFruit: Boolean(entry.hf),
+      ranges: (entry.rg ?? []).map(([name, min, max, unit]) => ({ name, min, max, unit })),
+      source: entry.sr,
+      date: entry.dt,
     })
   }
   if (entry.type === 'market' && isKvantaskaMarket(entry.lang, entry.market)) {

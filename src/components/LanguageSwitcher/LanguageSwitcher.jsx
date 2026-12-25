@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import { trackEvent } from '../../utils/analytics.js'
 import { translatePathForLanguage } from '../../utils/localizedPath.js'
 import { getRouteLanguage } from '../../constants/routeLocales.js'
+import { HubsContext } from '../../context/hubsContext.js'
 import { TextSwitcher, LangTextButton, Separator } from './LanguageSwitcher.styled.js'
 
 // The saved choice read by the language detector (src/i18n.js) for paths that
@@ -19,6 +20,7 @@ function saveLanguageChoice(language) {
 function LanguageSwitcher({ rows }) {
   const { i18n } = useTranslation()
   const location = useLocation()
+  const hubs = useContext(HubsContext)
   const [isRedirecting, setIsRedirecting] = useState(false)
 
   // Hard refresh (not client-side navigate) so every already-rendered string
@@ -36,7 +38,7 @@ function LanguageSwitcher({ rows }) {
     // language then shows, and nothing is saved. Only a path with no language of
     // its own (the homepage) switches in place and remembers the choice.
     if (getRouteLanguage(location.pathname)) {
-      const translatedPath = translatePathForLanguage(location.pathname, rows, targetLanguage)
+      const translatedPath = translatePathForLanguage(location.pathname, rows, targetLanguage, hubs)
       // No pair for this address: the other language's homepage, with the choice saved.
       if (!translatedPath) saveLanguageChoice(targetLanguage)
       window.location.href = translatedPath ?? '/'

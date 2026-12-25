@@ -26,6 +26,8 @@ import { getRowTime, getRowRangeLabel } from '../src/utils/week.js'
 import { normalizeProductName } from '../src/utils/productId.js'
 import { getAveragePrice } from '../src/utils/price.js'
 import { isKvantaskaMarket } from '../src/utils/seoCopy.js'
+import { marketGroupOf } from '../src/utils/seoFacts.js'
+import { TOVLJENICI } from '../src/data/livestockTerms.js'
 import { computeCityComparison, buildProductJsonLd } from '../src/utils/productJsonLd.js'
 import { analyzeWeeklyDrops } from '../src/utils/weeklyDrops.js'
 import { applySourcePreference, describeSourcePreference } from '../src/data/sourcePreference.js'
@@ -41,10 +43,20 @@ import {
   groupByFamily,
   getFamilySlug,
 } from './lib/dataset.mjs'
+import { computeHubs, hubListEntry, indexRawRows, verifyHubView } from './lib/hubs.mjs'
+import { buildHubView, buildHubIndexView } from '../src/utils/hubView.js'
+import { buildHomeHubLinks } from '../src/utils/homeHubLinks.js'
+import { buildHubRoute, buildHubIndexRoute, findHubByProductName } from '../src/utils/hubRoutes.js'
+import { buildBreadcrumbJsonLd } from '../src/utils/hubJsonLd.js'
+import { hubLinkLabel } from '../src/utils/seoCopy.js'
+import { HOME_HUB_SLUGS } from '../src/data/homeHubs.js'
+import { SITE_URL } from '../src/constants/seo.js'
 import {
   tr,
   renderCard,
   renderHome,
+  renderHub,
+  renderHubIndex,
   renderCity,
   renderMarket,
   renderCategory,
@@ -102,7 +114,8 @@ function getLastUpdatedLabel(lang, latestRows) {
 // The one-sentence note the Serbian Kvantaška pijaca pages show under their heading.
 const kvantasNote = (lang, pijaca) => (isKvantaskaMarket(lang, translateDataValue(lang, 'pijaca', pijaca)) ? tr(lang, 'marketDetails.kvantasIntro') : '')
 
-function buildSnapshots(latestRows, reference) {
+function buildSnapshots(latestRows, reference, hubData, sourceIndex) {
+  const sourceCheck = { checked: 0, problems: [] }
   // Freshness (src/data/freshness.js): a record is fresh when it is close enough to
   // the newest data of its own source. Stale ones are shown as "last price", go to
   // the end of a list, and never feed a computed price range or JSON-LD.
@@ -157,7 +170,18 @@ function buildSnapshots(latestRows, reference) {
   const cityLinks = Array.from(cities.values())
     .sort((a, b) => a.localeCompare(b))
     .map((grad) => ({ href: buildCityRoute(grad, homeLang), label: translateDataValue(homeLang, 'grad', grad) }))
-  emit('/', renderHome({ lang: homeLang, drops: dropCards, cityLinks, lastUpdated: getLastUpdatedLabel(homeLang, latestRows) }))
+  const hubLinks = buildHomeHubLinks({ lang: homeLang, hubs: hubData.list, slugs: HOME_HUB_SLUGS })
+  emit(
+    '/',
+    renderHome({
+      lang: homeLang,
+      drops: dropCards,
+      cityLinks,
+      lastUpdated: getLastUpdatedLabel(homeLang, latestRows),
+      hubLinks,
+      hubIndex: hubData.list.length > 0 ? buildHubIndexRoute(homeLang) : null,
+    }),
+  )
 
   // Per product family: every market's own latest rows for it, cheapest
   // first. Computed once per family instead of once per product page.
@@ -222,7 +246,10 @@ function buildSnapshots(latestRows, reference) {
           market: translateDataValue(lang, 'pijaca', pijaca),
           city: translateDataValue(lang, 'grad', grad),
           cards,
-          note: kvantasNote(lang, pijaca),
+          // The Serbian Kvantaška pijaca sentence, or the "Tovljenici" explanation on
+          // livestock markets (whose heading holds the city, like the live page).
+          note: marketGroupOf(pijaca) === 'livestock' ? tr(lang, 'marketDetails.tovljeniciNote') : kvantasNote(lang, pijaca),
+          cityInHeading: Boolean(marketGroupOf(pijaca)),
         }),
       )
     }
@@ -284,19 +311,50 @@ function buildSnapshots(latestRows, reference) {
         )
       }
 
+      const productHub = findHubByProductName(hubData.list, proizvod)
       emit(
         route,
         renderProduct({
           lang,
+          hubLink: productHub
+            ? { href: buildHubRoute(productHub, lang), label: hubLinkLabel(lang, { name: lang === 'en' ? productHub.en : productHub.sr, gen: productHub.gen }) }
+            : null,
           product: translateDataValue(lang, 'proizvod', proizvod),
           current: shown ? renderCard(shown, lang, null, { compact: true, stale }) : '',
           cards,
           jsonLd: jsonLdByPath.get(route),
+          note: proizvod === TOVLJENICI ? tr(lang, 'marketDetails.tovljeniciNote') : '',
         }),
       )
     }
   }
 
+  // Price of a product in all of Serbia: /cena/<slug>, /price/<slug> and the index.
+  for (const lang of SUPPORTED_LANGUAGES) {
+    const trl = (key, vars) => tr(lang, key, vars)
+    const dv = (field, raw) => translateDataValue(lang, field, raw)
+    for (const hub of hubData.hubs) {
+      // The model as the pages get it (through its JSON file), checked row by row against the sheet.
+      const model = JSON.parse(JSON.stringify(hubData.models.get(hub.slug)))
+      const view = buildHubView({ lang, hub, model, tr: trl, dv })
+      const verdict = verifyHubView({ view, slug: hub.slug, lang, index: sourceIndex, reference, tr: trl, dv })
+      sourceCheck.checked += verdict.checked
+      sourceCheck.problems.push(...verdict.problems)
+      const jsonLd = buildBreadcrumbJsonLd(view.breadcrumbs.map(({ label, href }) => ({ label, url: `${SITE_URL}${href === '/' ? '' : href}` })))
+      emit(buildHubRoute(hub, lang), renderHub({ lang, view, jsonLd, termNote: view.showsTovljenici ? tr(lang, 'marketDetails.tovljeniciNote') : '' }))
+    }
+    if (hubData.list.length > 0) {
+      const view = buildHubIndexView({ lang, hubs: hubData.list, tr: trl })
+      const jsonLd = buildBreadcrumbJsonLd(view.breadcrumbs.map(({ label, href }) => ({ label, url: `${SITE_URL}${href === '/' ? '' : href}` })))
+      emit(buildHubIndexRoute(lang), renderHubIndex({ lang, view, jsonLd }))
+    }
+  }
+
+  console.log(`[generate-data] table rows of /cena and /price compared with the sheet: ${sourceCheck.checked}, differing: ${sourceCheck.problems.length}`)
+  if (sourceCheck.problems.length > 0) {
+    for (const problem of sourceCheck.problems.slice(0, 20)) console.error(`[generate-data] ${problem}`)
+    throw new Error(`${sourceCheck.problems.length} table rows of /cena and /price differ from the source - refusing to build`)
+  }
   return count
 }
 
@@ -304,7 +362,9 @@ async function main() {
   // One source per market where two overlap (src/data/sourcePreference.js): applied
   // here, before anything is written, so latest.json, the product histories and
   // the snapshots never contain the other source's rows of those markets.
-  const preferred = applySourcePreference(keepPricedRows(await fetchAllMarketRows()))
+  const fetched = await fetchAllMarketRows()
+  const sourceIndex = indexRawRows(fetched)
+  const preferred = applySourcePreference(keepPricedRows(fetched))
   for (const line of describeSourcePreference(preferred, 'generate-data')) console.log(line)
   const allRows = preferred.rows
   if (allRows.length === 0) throw new Error('Sheet returned no priced rows - refusing to publish an empty dataset')
@@ -323,11 +383,16 @@ async function main() {
       console.warn(`[generate-data] WARNING: newest ${source.toUpperCase()} data is ${days} days older than this build (> ${STALE_REFERENCE_WARN_DAYS}) - are the scrapers running? Nothing changes because of it.`)
     }
   }
+  const hubResult = computeHubs({ allRows, latestRows, reference })
+  for (const hub of hubResult.added) console.warn(`[generate-data] WARNING: "${hub.names[0]}" is in no group of src/data/productHubs.js - made its own group "${hub.slug}"`)
+  const hubData = { ...hubResult, list: hubResult.hubs.map(hubListEntry) }
+  console.log(`[generate-data] product hubs: ${hubData.hubs.length} pages (${hubResult.skipped.length} groups below the market threshold)`)
   const latestPayload = encodeRows(latestRows, LATEST_COLUMNS)
   const version = createHash('sha1').update(JSON.stringify(latestPayload)).digest('hex').slice(0, 10)
   const generatedAt = new Date().toISOString()
 
-  const latestBytes = writeJson('latest.json', { version, generatedAt, reference, ...latestPayload })
+  const latestBytes = writeJson('latest.json', { version, generatedAt, reference, hubs: hubData.list, ...latestPayload })
+  for (const hub of hubData.hubs) writeJson(`hubs/${hub.slug}.json`, { version, hub, model: hubData.models.get(hub.slug) })
 
   const families = groupByFamily(allRows)
   let largestFamily = { slug: '', bytes: 0 }
@@ -344,7 +409,7 @@ async function main() {
     productFamilies: families.size,
   })
 
-  const snapshots = buildSnapshots(latestRows, reference)
+  const snapshots = buildSnapshots(latestRows, reference, hubData, sourceIndex)
 
   console.log(
     `[generate-data] ${allRows.length} source rows -> latest.json ${latestRows.length} rows (${(latestBytes / 1024).toFixed(0)} KB raw), ` +

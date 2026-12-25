@@ -7,7 +7,7 @@
 //
 // Event catalogue - parameters are all strings (README "GA4 događaji" has the
 // same table with the key-event column):
-//   page_view          page_title, page_location, page_path  (pageView.js: after
+//   page_view          page_title, page_location, page_path, page_type  (pageView.js: after
 //                      every route change, once the page set its title/canonical;
 //                      values are sent as they are, not lowercased)
 //   filter_city        city
@@ -20,8 +20,10 @@
 //   view_price_history product_name, market, market_name, city, category  (first
 //                      real use of the history chart or its variety tabs, at most
 //                      once per product page visit - never automatic)
-//   click_source_link  source (stips|jkp), page_type, product_name  (click on a
-//                      link to the official source; sent with transport beacon)
+//   click_source_link  link_source (stips|jkp), page_type, product_name  (click on a
+//                      link to the official source; sent with transport beacon.
+//                      The parameter is NOT called "source": GA4 reserves source,
+//                      medium and campaign for traffic attribution)
 //   language_switch    from, to
 //   chunk_reload       (no parameters: the page reloaded itself once because a lazy
 //                      chunk from an older deploy could not be loaded)

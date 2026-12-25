@@ -14,3 +14,11 @@ export const StaleItem = styled.li`
   font-size: 0.85rem;
   color: ${({ theme }) => theme.colors.textSecondary};
 `
+
+// The only market of the city: a sentence instead of a comparison.
+export const SingleMarketNote = styled.p`
+  color: ${({ theme }) => theme.colors.textMuted};
+  font-style: italic;
+  font-size: 0.95rem;
+  margin: 0;
+`

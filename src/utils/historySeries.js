@@ -101,9 +101,17 @@ export function buildHistorySeries(rows, grad, pijaca) {
       ...Object.fromEntries(Array.from(values, ([key, prices]) => [key, average(prices)])),
     }))
 
-  // Each series is cut into segments at the gaps. A segment gets its own data key
-  // ("<series key>#<n>") holding the series' values for exactly its records, so the
-  // chart draws one line per segment and nothing across a gap.
+  addSegments(series, history)
+  return { series, history }
+}
+
+// Each series is cut into segments at the gaps. A segment gets its own data key
+// ("<series key>#<n>") holding the series' values for exactly its records, so the
+// chart draws one line per segment and nothing across a gap. `history` is the
+// chart's data (one point per reporting time, with { time, weekLabel, [key]: value });
+// the points get the segments' keys, the series get `segments`. Shared by the product
+// page's chart and the product-for-all-of-Serbia pages (utils/productHub.js).
+export function addSegments(series, history) {
   for (const entry of series) {
     const indices = []
     history.forEach((point, index) => {
@@ -115,7 +123,6 @@ export function buildHistorySeries(rows, grad, pijaca) {
       return { dataKey, indices: run, isolated: run.length === 1 }
     })
   }
-  return { series, history }
 }
 
 // The one-sentence note under the chart: only when a reference line is drawn next

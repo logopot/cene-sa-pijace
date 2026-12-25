@@ -16,7 +16,7 @@ function SourceLink({ label, productName, children }) {
   const handleClick = () => {
     trackEvent(
       'click_source_link',
-      { source: link.key, page_type: pageTypeFromPath(pathname), product_name: productName },
+      { link_source: link.key, page_type: pageTypeFromPath(pathname), product_name: productName },
       { transport: 'beacon' },
     )
   }

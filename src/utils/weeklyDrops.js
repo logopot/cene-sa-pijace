@@ -1,5 +1,6 @@
 import { getRowTime } from './week.js'
 import { computeReference, isFreshRow } from '../data/freshness.js'
+import { buildCurrentPriceCheck, isSuspiciousPrice, marketOf, medianByProduct, productUnitKey, comparablePrice } from './suspiciousPrice.js'
 
 // "Najveća pojeftinjenja ove nedelje" - the ONE place that decides which products
 // are shown there. The homepage (live app and its build-time prerender) and the
@@ -12,6 +13,10 @@ export const DROP_THRESHOLD = -0.03
 
 // At most this many cards; fewer if fewer products qualify, none hides the section.
 export const MAX_WEEKLY_DROPS = 12
+
+// At most this many cards from one market (one Mesto), so a single market's list
+// cannot fill the section.
+export const MAX_DROPS_PER_MARKET = 2
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -45,7 +50,7 @@ function priceOf(row) {
 //              week's record, previousRow the one of the week right before it,
 //              change = (current - previous) / previous (negative)
 //   candidates records of each source's current week
-//   rejected   { noPreviousWeek, risingTrend, noPrice, belowThreshold }
+//   rejected   { noPreviousWeek, risingTrend, noPrice, suspiciousPrice, belowThreshold }
 //
 // Rules:
 // - The current week is each source's own latest week (STIPS and JKP are not
@@ -56,7 +61,12 @@ function priceOf(row) {
 // - The source's own Trend "rast" rejects it, so a card can never contradict the
 //   section's title; "pad", "-", empty or "bez promene" leave the decision to the
 //   computed change.
-// - change <= DROP_THRESHOLD qualifies. Sorted by size of the drop, ties in data order.
+// - A suspicious price (utils/suspiciousPrice.js - a likely typing error in the source,
+//   e.g. 1200 followed by 120) rejects the card, whether it is the current price
+//   (against the median of the fresh prices of the product) or the previous one
+//   (against the median of the product's prices in ITS week).
+// - change <= DROP_THRESHOLD qualifies. Sorted by size of the drop, ties in data order;
+//   at most MAX_DROPS_PER_MARKET cards per market.
 export function analyzeWeeklyDrops(rows) {
   const timed = []
   rows.forEach((row, order) => {
@@ -80,7 +90,18 @@ export function analyzeWeeklyDrops(rows) {
     if (!existing || entry.time > existing.time) weeks.set(entry.week, entry)
   }
 
-  const rejected = { noPreviousWeek: 0, risingTrend: 0, noPrice: 0, belowThreshold: 0 }
+  const priceCheck = buildCurrentPriceCheck(rows, computeReference(rows))
+  // The median of each product's prices in one week (one price per market), made
+  // when a previous price has to be judged.
+  const weekMedians = new Map()
+  const mediansOfWeek = (week) => {
+    if (!weekMedians.has(week)) {
+      weekMedians.set(week, medianByProduct(timed.filter((entry) => entry.week === week).map(({ row }) => ({ row, market: marketOf(row) }))))
+    }
+    return weekMedians.get(week)
+  }
+
+  const rejected = { noPreviousWeek: 0, risingTrend: 0, noPrice: 0, suspiciousPrice: 0, belowThreshold: 0 }
   const found = []
   let candidates = 0
 
@@ -103,6 +124,10 @@ export function analyzeWeeklyDrops(rows) {
       rejected.noPrice += 1
       continue
     }
+    if (priceCheck.isSuspicious(current.row) || isSuspiciousPrice(comparablePrice(previous.row), mediansOfWeek(previous.week).get(productUnitKey(previous.row)))) {
+      rejected.suspiciousPrice += 1
+      continue
+    }
     const change = (now - before) / before
     if (change > DROP_THRESHOLD) {
       rejected.belowThreshold += 1
@@ -112,7 +137,15 @@ export function analyzeWeeklyDrops(rows) {
   }
 
   found.sort((a, b) => a.change - b.change || a.order - b.order)
-  const drops = found.slice(0, MAX_WEEKLY_DROPS).map(({ row, previousRow, change }) => ({ row, previousRow, change }))
+  const perMarket = new Map()
+  const drops = []
+  for (const { row, previousRow, change } of found) {
+    if (drops.length >= MAX_WEEKLY_DROPS) break
+    const count = perMarket.get(row.Mesto) ?? 0
+    if (count >= MAX_DROPS_PER_MARKET) continue
+    perMarket.set(row.Mesto, count + 1)
+    drops.push({ row, previousRow, change })
+  }
 
   // The section's promise, checked where the list is made: every card is a real
   // drop and none carries a rising trend.
