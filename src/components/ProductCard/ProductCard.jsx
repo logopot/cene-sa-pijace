@@ -36,6 +36,7 @@ import {
   FieldLabel,
   FieldValue,
   PriceValue,
+  MidpointNote,
   StalePrice,
   CardFooter,
   TrendIndicator,
@@ -93,9 +94,9 @@ function ProductCard({ row, selection, change }) {
   const hasTrendData = !stale && (hasComputedDrop || KNOWN_TRENDS.has(row.Trend));
   const trendKind = hasComputedDrop ? "pad" : row.Trend;
   const trend = hasComputedDrop
-    ? t(isJkp ? "productCard.dropPercentMidpoint" : "productCard.dropPercent", {
+    ? t("productCard.dropPercent", {
         percent: dropPercent(change),
-        defaultValue: weeklyDropDefault(i18n.language, isJkp ? "productCard.dropPercentMidpoint" : "productCard.dropPercent"),
+        defaultValue: weeklyDropDefault(i18n.language, "productCard.dropPercent"),
       })
     : hasTrendData
       ? translateDataValue(t, "trend", row.Trend)
@@ -111,11 +112,14 @@ function ProductCard({ row, selection, change }) {
   // substituted for a missing value.
   const metaTags = [
     [
-      {
-        key: "avgPrice",
-        label: t("productCard.avgPrice"),
-        value: !stale && !isJkp && hasPrice(row.CenaDom) ? t("productCard.avgPriceValue", { price: formatPriceValue(row.CenaDom) }) : "",
-      },
+      // STIPS publishes a most common price; JKP does not - its field is the date of the measurement.
+      isJkp
+        ? { key: "measuredOn", label: t("productCard.measuredOn"), value: stale ? "" : `${lastPriceLabel(row)}.` }
+        : {
+            key: "avgPrice",
+            label: t("productCard.avgPrice"),
+            value: !stale && hasPrice(row.CenaDom) ? t("productCard.avgPriceValue", { price: formatPriceValue(row.CenaDom) }) : "",
+          },
       { key: "packaging", label: t("productCard.packaging"), value: pakovanje },
     ],
     [
@@ -200,6 +204,9 @@ function ProductCard({ row, selection, change }) {
                 t("productCard.priceUnit", { unit: jedMere })
               : t("productCard.priceNoUnit")}
             </PriceValue>
+          )}
+          {displayPrice && !stale && isJkp && hasComputedDrop && (
+            <MidpointNote>{t("productCard.dropMidpointNote")}</MidpointNote>
           )}
 
           <CardFooter>

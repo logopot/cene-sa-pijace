@@ -140,7 +140,7 @@
     "lastPrice": "Poslednja cena: {{date}}",
     "avgPrice": "Najčešća cena",
     "avgPriceValue": "{{price}} RSD",
-    "priceUnit": "RSD / {{unit}}",
+    "priceUnit": "RSD/{{unit}}",
     "priceNoUnit": "RSD",
     "packaging": "Pakovanje",
     "origin": "Poreklo",
@@ -151,7 +151,8 @@
     "noTrend": "Bez trenda",
     "noTrendTitle": "Pogledaj kretanje cene od početka godine",
     "weightClass": "Težinska klasa",
-    "dropPercentMidpoint": "pad cene −{{percent}}% (po sredini raspona)"
+    "measuredOn": "Datum merenja",
+    "dropMidpointNote": "računato po sredini raspona"
   },
   "results": {
     "loading": "Učitavanje podataka...",

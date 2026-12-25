@@ -55,5 +55,5 @@ export function formatDisplayPrice(displayPrice) {
   if (!displayPrice) return ''
   if (displayPrice.type === 'single') return formatPriceValue(displayPrice.value)
   if (displayPrice.min === displayPrice.max) return formatPriceValue(displayPrice.min)
-  return `${formatPriceValue(displayPrice.min)} - ${formatPriceValue(displayPrice.max)}`
+  return `${formatPriceValue(displayPrice.min)}–${formatPriceValue(displayPrice.max)}`
 }

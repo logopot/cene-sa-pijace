@@ -140,7 +140,7 @@
     "lastPrice": "Last price: {{date}}",
     "avgPrice": "Most common price",
     "avgPriceValue": "{{price}} RSD",
-    "priceUnit": "RSD / {{unit}}",
+    "priceUnit": "RSD/{{unit}}",
     "priceNoUnit": "RSD",
     "packaging": "Packaging",
     "origin": "Origin",
@@ -151,7 +151,8 @@
     "noTrend": "No trend",
     "noTrendTitle": "View price trend since the start of the year",
     "weightClass": "Weight class",
-    "dropPercentMidpoint": "price drop −{{percent}}% (by range midpoint)"
+    "measuredOn": "Measured on",
+    "dropMidpointNote": "calculated from the range midpoint"
   },
   "results": {
     "loading": "Loading data...",

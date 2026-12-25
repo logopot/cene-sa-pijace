@@ -76,7 +76,7 @@ export function renderCard(row, lang, href, { compact = false, change, stale = f
 
   const computedDrop = typeof change === 'number' && change < 0
   const trend = computedDrop
-    ? `<span class="snap-trend snap-trend-pad">↓ ${escapeHtml(tr(lang, isJkpRow(row) ? 'productCard.dropPercentMidpoint' : 'productCard.dropPercent', { percent: dropPercent(change) }))}</span>`
+    ? `<span class="snap-trend snap-trend-pad">↓ ${escapeHtml(tr(lang, 'productCard.dropPercent', { percent: dropPercent(change) }))}</span>`
     : !compact && KNOWN_TRENDS.has(row.Trend)
     ? `<span class="snap-trend snap-trend-${row.Trend === 'bez promene' ? 'flat' : row.Trend}">${TREND_MARK[row.Trend]} ${escapeHtml(translateDataValue(lang, 'trend', row.Trend))}</span>`
     : ''
@@ -90,6 +90,8 @@ export function renderCard(row, lang, href, { compact = false, change, stale = f
     `<strong class="snap-name">${title}</strong>`,
     `<span class="snap-place">${escapeHtml(place)}</span>`,
     price ? `<span class="snap-price${stale ? ' snap-stale' : ''}">${escapeHtml(price)}</span>` : '',
+    isJkpRow(row) && computedDrop && !stale ? `<span class="snap-note">${escapeHtml(tr(lang, 'productCard.dropMidpointNote'))}</span>` : '',
+    isJkpRow(row) && !stale && !compact ? `<span class="snap-facts"><span>${escapeHtml(tr(lang, 'productCard.measuredOn'))}: ${escapeHtml(`${lastPriceLabel(row)}.`)}</span></span>` : '',
     facts ? `<span class="snap-facts">${facts}</span>` : '',
     `<span class="snap-foot"><span>${escapeHtml(tr(lang, 'productCard.source', { source: getSourceLabel(row, grad, pijaca) }))}</span>${trend}</span>`,
     '</li>',

@@ -115,15 +115,17 @@ export const MarketSubtitle = styled(Card.Subtitle)`
 // sits at the same place whether or not a badge is rendered.
 const FOOTER_ITEM_HEIGHT = "1.75rem";
 
+// The source is always shown whole: it wraps onto more lines rather than being cut, and
+// when it does not fit beside the trend tag it takes its own row above it.
 export const SourceTag = styled.span`
+  flex: 1 1 auto;
   min-width: 0;
-  line-height: ${FOOTER_ITEM_HEIGHT};
+  line-height: 1.3;
+  padding: 0.2rem 0;
   font-size: 0.75rem;
   font-weight: ${({ theme }) => theme.font.weight.regular};
   color: ${({ theme }) => theme.colors.textMuted};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 `;
 
 // Tags flow into two columns; a tag that is alone in its row spans both.
@@ -202,6 +204,17 @@ export const StalePrice = styled.div`
   color: ${({ theme }) => theme.colors.textSecondary};
 `
 
+// Small grey line right under the price of a JKP card whose drop was worked out from the middle
+// of the published range. It takes no height of its own (it sits in the gap under the price),
+// so prices of cards in a row stay level whether they carry it or not.
+export const MidpointNote = styled.div`
+  margin-top: -16px;
+  margin-bottom: 4px;
+  font-size: 0.7rem;
+  line-height: 12px;
+  color: ${({ theme }) => theme.colors.textMuted};
+`;
+
 export const PriceValue = styled.div`
   margin-top: auto;
   padding-top: ${({ theme }) => theme.spacing.xs};
@@ -226,6 +239,7 @@ export const PriceValue = styled.div`
 // card doesn't need two separate trailing lines.
 export const CardFooter = styled.div`
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   width: 100%;
@@ -263,6 +277,7 @@ function trendVariant($trend) {
 export const TrendIndicator = styled.span`
   display: inline-flex;
   flex-shrink: 0;
+  margin-left: auto;
   align-items: center;
   gap: 0.2rem;
   font-size: 0.8rem;
