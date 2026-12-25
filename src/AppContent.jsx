@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header/Header.jsx'
@@ -20,7 +20,7 @@ import { rememberRoute } from './utils/lastRoute.js'
 import { getPageViewTracker } from './utils/pageView.js'
 import { FilterProvider } from './context/FilterContext.jsx'
 import { FreshnessContext } from './context/freshnessContext.js'
-import { HubsContext } from './context/hubsContext.js'
+import { HubsContext, HubsRefreshContext } from './context/hubsContext.js'
 import { getReference } from './data/freshness.js'
 import { GlobalStyle } from './styles/globalStyle.js'
 import { AppShell, Main } from './App.styled.js'
@@ -36,7 +36,8 @@ const NO_HUBS = []
 // the exact same component renders both in the browser (see App.jsx) and at
 // build time for the homepage prerender (see src/prerender.jsx and
 // scripts/prerender-home.mjs).
-function AppContent({ rows, hubs = NO_HUBS, loading, error, seed }) {
+function AppContent({ rows, hubs = NO_HUBS, loading, error, seed, refresh = null, refreshState = 'idle' }) {
+  const refreshValue = useMemo(() => ({ refresh, state: refreshState }), [refresh, refreshState])
   const location = useLocation()
   const { i18n } = useTranslation()
 
@@ -70,6 +71,7 @@ function AppContent({ rows, hubs = NO_HUBS, loading, error, seed }) {
   return (
     <FreshnessContext.Provider value={getReference(rows)}>
     <HubsContext.Provider value={hubs}>
+    <HubsRefreshContext.Provider value={refreshValue}>
     <FilterProvider rows={rows}>
       <AppShell>
         <GlobalStyle />
@@ -138,6 +140,7 @@ function AppContent({ rows, hubs = NO_HUBS, loading, error, seed }) {
         <ScrollToTopButton />
       </AppShell>
     </FilterProvider>
+    </HubsRefreshContext.Provider>
     </HubsContext.Provider>
     </FreshnessContext.Provider>
   )

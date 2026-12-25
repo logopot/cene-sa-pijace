@@ -5,7 +5,7 @@ import { hasSnapshot, removeSnapshot, subscribeToStyles, getStylesReady } from '
 import { GlobalStyle } from './styles/globalStyle.js'
 
 function App({ initialData }) {
-  const { rows, hubs, loading, error, version } = useMarketPrices(initialData)
+  const { rows, hubs, loading, error, version, refresh, refreshState } = useMarketPrices(initialData)
   const stylesReady = useSyncExternalStore(subscribeToStyles, getStylesReady, () => true)
 
   // Without hydration the leftover prerender helpers are removed here, once the
@@ -27,7 +27,7 @@ function App({ initialData }) {
   // prerendered copy stays up and this render stays empty until ready.
   if (!initialData && !ready && hasSnapshot()) return <GlobalStyle />
 
-  return <AppContent rows={rows} hubs={hubs} loading={loading} error={error} seed={version} />
+  return <AppContent rows={rows} hubs={hubs} loading={loading} error={error} seed={version} refresh={refresh} refreshState={refreshState} />
 }
 
 export default App

@@ -7,6 +7,19 @@ import { useLayoutEffect, useSyncExternalStore } from 'react'
 
 const SNAPSHOT_ID = 'snapshot'
 
+// Was this page delivered with a copy of its own content already in it (the edge answered
+// 200 with a snapshot, or the prerendered homepage)? Read once, as the app loads, before
+// anything removes it. The path says which page that was: the app must never replace such
+// a page with a 404, whatever its data fetch turns up.
+const servedPath =
+  typeof document !== 'undefined' && (document.getElementById('root')?.dataset.prerendered || (document.getElementById(SNAPSHOT_ID)?.childElementCount ?? 0) > 0)
+    ? window.location.pathname
+    : null
+
+export function wasServedWithContent(pathname) {
+  return servedPath !== null && servedPath === pathname
+}
+
 export function hasSnapshot() {
   if (typeof document === 'undefined') return false
   const element = document.getElementById(SNAPSHOT_ID)

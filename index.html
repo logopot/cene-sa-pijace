@@ -50,7 +50,7 @@
     <link rel="canonical" href="https://cenesapijace.org/" />
     <title>Cene sa pijace | Nezavisni pijačni portal</title>
     <!-- Starts the latest-prices download before the JS bundle has even parsed. -->
-    <link rel="preload" href="/data/latest.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/data/latest.json?v=__DATA_VERSION__" as="fetch" crossorigin="anonymous" />
     <!-- Styles for #snapshot, the static HTML copy of the page that the edge
          middleware injects for crawlers and no-JS visitors (see
          functions/_middleware.js). The app removes it as soon as it has

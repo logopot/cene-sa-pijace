@@ -1,10 +1,10 @@
-import { useContext, useMemo } from 'react'
+import { useContext, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Container } from 'react-bootstrap'
 import SEO from '../../components/SEO/SEO.jsx'
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx'
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton.jsx'
-import { HubsContext } from '../../context/hubsContext.js'
+import { HubsContext, HubsRefreshContext } from '../../context/hubsContext.js'
 import { SITE_URL } from '../../constants/seo.js'
 import { buildHubIndexRoute } from '../../utils/hubRoutes.js'
 import { buildHubIndexView } from '../../utils/hubView.js'
@@ -16,10 +16,18 @@ import { Title, Intro, Group, GroupTitle, LinkList, ProductLink } from './Produc
 function ProductHubIndex({ loading }) {
   const { t, i18n } = useTranslation()
   const hubs = useContext(HubsContext)
+  const { refresh, state: refreshState } = useContext(HubsRefreshContext)
   const lang = i18n.language
   const view = useMemo(() => buildHubIndexView({ lang, hubs, tr: (key, vars) => t(key, vars) }), [lang, hubs, t])
 
-  if (loading) return <PageSkeleton />
+  // No group at all: the data may be a copy older than this code - fetched once more past the
+  // HTTP cache before the page says there is nothing to show.
+  const empty = !loading && hubs.length === 0
+  useEffect(() => {
+    if (empty && refresh && refreshState === 'idle') refresh()
+  }, [empty, refresh, refreshState])
+
+  if (loading || (empty && refresh && refreshState !== 'done')) return <PageSkeleton />
 
   const copy = hubIndexCopy(lang)
   const jsonLd = buildBreadcrumbJsonLd(view.breadcrumbs.map(({ label, href }) => ({ label, url: `${SITE_URL}${href === '/' ? '' : href}` })))

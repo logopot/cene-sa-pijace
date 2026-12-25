@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { Alert, Container } from 'react-bootstrap'
 import SEO from '../../components/SEO/SEO.jsx'
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx'
@@ -8,7 +8,8 @@ import PageSkeleton from '../../components/PageSkeleton/PageSkeleton.jsx'
 import PriceHistoryChart from '../../components/PriceHistoryChart/PriceHistoryChart.jsx'
 import TermNote from '../../components/TermNote/TermNote.jsx'
 import NotFound from '../NotFound/NotFound.jsx'
-import { HubsContext } from '../../context/hubsContext.js'
+import { HubsContext, HubsRefreshContext } from '../../context/hubsContext.js'
+import { wasServedWithContent } from '../../utils/snapshot.js'
 import { fetchHub } from '../../services/dataService.js'
 import { SITE_URL } from '../../constants/seo.js'
 import { theme } from '../../styles/theme.js'
@@ -49,6 +50,8 @@ function ProductHub({ loading }) {
   const { t, i18n } = useTranslation()
   const { hubSlug } = useParams()
   const hubs = useContext(HubsContext)
+  const { refresh, state: refreshState } = useContext(HubsRefreshContext)
+  const { pathname } = useLocation()
   const entry = useMemo(() => findHubBySlug(hubs, hubSlug), [hubs, hubSlug])
   const [result, setResult] = useState({ slug: null, data: null, failed: false })
 
@@ -80,8 +83,29 @@ function ProductHub({ loading }) {
     })
   }, [loaded, lang, t])
 
+  // The list of groups has no such group: before deciding, the data is fetched once more past
+  // the HTTP cache (it may be a copy older than this code). Loading is shown meanwhile - never a 404.
+  const unknown = !loading && !entry
+  useEffect(() => {
+    if (unknown && refresh && refreshState === 'idle') refresh()
+  }, [unknown, refresh, refreshState])
+
   if (loading) return <PageSkeleton />
-  if (!entry) return <NotFound />
+  if (!entry) {
+    if (refresh && refreshState !== 'done') return <PageSkeleton />
+    // The server answered 200 with this page's own content: a failed lookup is a failure to
+    // load, not a missing page - no 404 screen over a page that exists.
+    if (wasServedWithContent(pathname)) {
+      return (
+        <Status>
+          <Container>
+            <Alert variant="danger">{t('productHub.loadError')}</Alert>
+          </Container>
+        </Status>
+      )
+    }
+    return <NotFound />
+  }
 
   if (loaded?.failed) {
     return (

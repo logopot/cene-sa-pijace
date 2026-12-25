@@ -29,6 +29,9 @@ import { isKvantaskaMarket } from '../src/utils/seoCopy.js'
 import { marketGroupOf } from '../src/utils/seoFacts.js'
 import { TOVLJENICI } from '../src/data/livestockTerms.js'
 import { computeCityComparison, buildProductJsonLd } from '../src/utils/productJsonLd.js'
+
+// Bump when the shape of a data file changes without its content changing.
+const DATA_FORMAT = 2
 import { analyzeWeeklyDrops } from '../src/utils/weeklyDrops.js'
 import { applySourcePreference, describeSourcePreference } from '../src/data/sourcePreference.js'
 import { computeReference, referenceAgeDays, isFreshRow, STALE_REFERENCE_WARN_DAYS } from '../src/data/freshness.js'
@@ -388,7 +391,13 @@ async function main() {
   const hubData = { ...hubResult, list: hubResult.hubs.map(hubListEntry) }
   console.log(`[generate-data] product hubs: ${hubData.hubs.length} pages (${hubResult.skipped.length} groups below the market threshold)`)
   const latestPayload = encodeRows(latestRows, LATEST_COLUMNS)
-  const version = createHash('sha1').update(JSON.stringify(latestPayload)).digest('hex').slice(0, 10)
+  // The version is in the URL of every data file (src/services/dataService.js), so it must change
+  // whenever ANY of them does: it covers the latest rows, the product groups with their numbers
+  // and the size of the history - not just the latest rows.
+  const version = createHash('sha1')
+    .update(JSON.stringify([DATA_FORMAT, latestPayload, hubData.list, Array.from(hubData.models.entries()), allRows.length, reference]))
+    .digest('hex')
+    .slice(0, 10)
   const generatedAt = new Date().toISOString()
 
   const latestBytes = writeJson('latest.json', { version, generatedAt, reference, hubs: hubData.list, ...latestPayload })

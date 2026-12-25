@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchLatestPrices } from '../services/dataService.js'
 
 // Rows arrive already filtered to ones with a usable price (see
@@ -12,6 +12,23 @@ export function useMarketPrices(initialData) {
   const [error, setError] = useState(null)
   const [version, setVersion] = useState(initialData?.version ?? '')
   const [hubs, setHubs] = useState(initialData?.hubs ?? [])
+  const [refreshState, setRefreshState] = useState('idle')
+  const refreshing = useRef(false)
+
+  // One more fetch of the data past the HTTP cache (see HubsRefreshContext); only ever once.
+  const refresh = useCallback(() => {
+    if (refreshing.current) return
+    refreshing.current = true
+    setRefreshState('running')
+    fetchLatestPrices({ reload: true })
+      .then(({ rows: latestRows, hubs: latestHubs, version: dataVersion }) => {
+        setRows(latestRows)
+        setHubs(latestHubs)
+        setVersion(dataVersion)
+      })
+      .catch(() => {})
+      .finally(() => setRefreshState('done'))
+  }, [])
 
   useEffect(() => {
     if (initialData) return undefined
@@ -36,5 +53,5 @@ export function useMarketPrices(initialData) {
     }
   }, [initialData])
 
-  return { rows, hubs, loading, error, version }
+  return { rows, hubs, loading, error, version, refresh, refreshState }
 }
