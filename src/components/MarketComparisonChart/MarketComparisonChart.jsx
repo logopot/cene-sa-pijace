@@ -15,6 +15,7 @@ function MarketComparisonChart({ data, staleMarkets = [], highlightPijaca }) {
     key: entry.pijaca,
     label: translateDataValue(t, 'pijaca', entry.pijaca),
     price: entry.price,
+    midpoint: entry.midpoint,
   }))
   const single = items.length === 1
 
@@ -29,7 +30,7 @@ function MarketComparisonChart({ data, staleMarkets = [], highlightPijaca }) {
         <StaleList>
           {staleMarkets.map((entry) => (
             <StaleItem key={entry.pijaca}>
-              {translateDataValue(t, 'pijaca', entry.pijaca)}: {entry.price.toFixed(2)} RSD ·{' '}
+              {translateDataValue(t, 'pijaca', entry.pijaca)}: {entry.price.toFixed(2)} RSD{entry.midpoint ? ` (${t('analytics.midpointLabel').toLocaleLowerCase(i18n.language)})` : ''} ·{' '}
               {t('analytics.lastPriceOn', {
                 date: entry.lastDate,
                 defaultValue: freshnessDefault(i18n.language, 'analytics.lastPriceOn'),

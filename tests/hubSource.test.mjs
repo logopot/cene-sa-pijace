@@ -103,13 +103,14 @@ test('6c/6d: "najčešća cena" is only the published CenaDom; our figure is a m
   const { models } = build(PRODUCT_HUBS, pigRows())
   for (const lang of ['sr', 'en']) {
     const { text, view } = everyText(lang, pig(), models.get('tovljenici'))
-    assert.doesNotMatch(text.replace(new RegExp(trFor(lang)('productHub.table.price'), 'g'), ''), lang === 'sr' ? /najčešć/i : /typical price|typical prices/i)
-    assert.match(view.method, lang === 'sr' ? /^Medijanu računa Cene sa pijace na osnovu cena koje objavljuje STIPS\.$/ : /^The median is calculated by Cene sa pijace from prices published by STIPS\.$/)
+    // besides the column of the published price, only the method sentence about STIPS says "most common"
+    assert.doesNotMatch(text.replace(new RegExp(trFor(lang)('productHub.table.price'), 'g'), '').replace(view.method, ''), lang === 'sr' ? /najčešć/i : /typical price|typical prices|most common/i)
+    assert.equal(view.method, lang === 'sr' ? 'Medijanu računa Cene sa pijace na osnovu najčešćih cena koje objavljuje STIPS.' : 'The median is calculated by Cene sa pijace from the most common prices published by STIPS.')
   }
   const both = [...pigRows(), ...Array.from({ length: 4 }, (_, i) => row('Kupus', place(i + 1, 'zelena pijaca'), 50 + i, { category: 'Povrće', source: 'JKP Beogradske pijace' })), ...Array.from({ length: 4 }, (_, i) => row('Kupus', place(i + 5, 'zelena pijaca'), 60 + i, { category: 'Povrće' }))]
   const cabbage = PRODUCT_HUBS.find((entry) => entry.slug === 'kupus')
   const { models: other } = build(PRODUCT_HUBS, both)
-  assert.equal(buildHubView({ lang: 'sr', hub: cabbage, model: other.get('kupus'), tr: trFor('sr'), dv }).method, 'Medijanu računa Cene sa pijace na osnovu cena koje objavljuju STIPS i JKP Beogradske pijace.')
+  assert.equal(buildHubView({ lang: 'sr', hub: cabbage, model: other.get('kupus'), tr: trFor('sr'), dv }).method, 'Medijanu računa Cene sa pijace na osnovu najčešćih cena koje objavljuje STIPS i sredine raspona koji objavljuje JKP Beogradske pijace.')
 })
 
 test('6b/6e/6f: table rows are the published rows - unrounded, suspicious ones kept and marked, original names shown', () => {

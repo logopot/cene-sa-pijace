@@ -150,7 +150,8 @@
     "viewAnalytics": "View analytics for {{product}}",
     "noTrend": "No trend",
     "noTrendTitle": "View price trend since the start of the year",
-    "weightClass": "Weight class"
+    "weightClass": "Weight class",
+    "dropPercentMidpoint": "price drop −{{percent}}% (by range midpoint)"
   },
   "results": {
     "loading": "Loading data...",
@@ -198,7 +199,9 @@
     "variationSourceGap": "No data from {{sources}} for this variation.",
     "noCurrentData": "No current data. Last price: {{date}}.",
     "lastPriceOn": "Last price: {{date}}",
-    "historyReferenceNote": "The green line shows the wholesale market price for comparison."
+    "historyReferenceNote": "The green line shows the wholesale market price for comparison.",
+    "rangeSourceLabel": "Range · {{source}}",
+    "midpointLabel": "Range midpoint"
   },
   "loadFailure": {
     "message": "The page could not be loaded. Please refresh.",
@@ -297,15 +300,17 @@
     },
     "leadOne": "{{subject}}: median {{median}}, number of markets: {{count}}.",
     "leadClassesKind": "{{subject}}, {{kind}}: median by weight class: {{parts}}. Number of markets: {{count}}.",
-    "method": "The median is calculated by Cene sa pijace from prices published by {{sources}}.",
-    "methodMany": "The median is calculated by Cene sa pijace from prices published by {{sources}}.",
     "and": " and ",
     "introTable": {
       "kind": "Market type",
       "all": "All markets"
     },
     "introTitle": "{{subject}}: median by weight class",
-    "introCounts": "Number of markets: {{counts}}."
+    "introCounts": "Number of markets: {{counts}}.",
+    "methodStips": "The median is calculated by Cene sa pijace from the most common prices published by STIPS.",
+    "methodJkp": "The median is calculated by Cene sa pijace from the midpoint of the range published by JKP Beogradske pijace.",
+    "methodBoth": "The median is calculated by Cene sa pijace from the most common prices published by STIPS and the midpoint of the range published by JKP Beogradske pijace.",
+    "sourceMidpoint": "{{source}} (range midpoint)"
   },
   "footer": {
     "tagline": "An independent market portal giving you a fast, clear view of agricultural price trends at green markets across Serbia.",

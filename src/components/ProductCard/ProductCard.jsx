@@ -7,6 +7,7 @@ import { classifyComment } from "../../utils/comment.js";
 import { spaceBeforeParens } from "../../utils/formatText.js";
 import { getTrendIcon } from "../../utils/trend.js";
 import { getDisplayPrice, formatDisplayPrice, formatPriceValue, hasPrice } from "../../utils/price.js";
+import { isJkpRow, publishedRangeText } from "../../utils/publishedPrice.js";
 import { isBlank } from "../../utils/blank.js";
 import { resolveUnit } from "../../utils/unit.js";
 import { getSourceLabel } from "../../utils/marketTime.js";
@@ -57,6 +58,9 @@ function ProductCard({ row, selection, change }) {
   // says "Last price: 24.09." instead, quietly, and shows no average price or trend.
   const { isFresh } = useFreshness();
   const stale = !isFresh(row);
+  // JKP publishes a range, not a most common price: the card shows the range, and a price
+  // drop worked out from it says it is by the midpoint of the range.
+  const isJkp = isJkpRow(row);
 
   const { grad, pijaca } = parseMesto(row.Mesto);
 
@@ -89,9 +93,9 @@ function ProductCard({ row, selection, change }) {
   const hasTrendData = !stale && (hasComputedDrop || KNOWN_TRENDS.has(row.Trend));
   const trendKind = hasComputedDrop ? "pad" : row.Trend;
   const trend = hasComputedDrop
-    ? t("productCard.dropPercent", {
+    ? t(isJkp ? "productCard.dropPercentMidpoint" : "productCard.dropPercent", {
         percent: dropPercent(change),
-        defaultValue: weeklyDropDefault(i18n.language, "productCard.dropPercent"),
+        defaultValue: weeklyDropDefault(i18n.language, isJkp ? "productCard.dropPercentMidpoint" : "productCard.dropPercent"),
       })
     : hasTrendData
       ? translateDataValue(t, "trend", row.Trend)
@@ -110,7 +114,7 @@ function ProductCard({ row, selection, change }) {
       {
         key: "avgPrice",
         label: t("productCard.avgPrice"),
-        value: !stale && hasPrice(row.CenaDom) ? t("productCard.avgPriceValue", { price: formatPriceValue(row.CenaDom) }) : "",
+        value: !stale && !isJkp && hasPrice(row.CenaDom) ? t("productCard.avgPriceValue", { price: formatPriceValue(row.CenaDom) }) : "",
       },
       { key: "packaging", label: t("productCard.packaging"), value: pakovanje },
     ],
@@ -191,7 +195,7 @@ function ProductCard({ row, selection, change }) {
           )}
           {displayPrice && !stale && (
             <PriceValue>
-              {formatDisplayPrice(displayPrice)}{" "}
+              {isJkp ? publishedRangeText(row) : formatDisplayPrice(displayPrice)}{" "}
               {jedMere ?
                 t("productCard.priceUnit", { unit: jedMere })
               : t("productCard.priceNoUnit")}

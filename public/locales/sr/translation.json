@@ -150,7 +150,8 @@
     "viewAnalytics": "Prikaži analitiku za {{product}}",
     "noTrend": "Bez trenda",
     "noTrendTitle": "Pogledaj kretanje cene od početka godine",
-    "weightClass": "Težinska klasa"
+    "weightClass": "Težinska klasa",
+    "dropPercentMidpoint": "pad cene −{{percent}}% (po sredini raspona)"
   },
   "results": {
     "loading": "Učitavanje podataka...",
@@ -198,7 +199,9 @@
     "variationSourceGap": "Nema podataka iz izvora {{sources}} za ovu varijaciju.",
     "noCurrentData": "Nema aktuelnih podataka. Poslednja cena: {{date}}.",
     "lastPriceOn": "Poslednja cena: {{date}}",
-    "historyReferenceNote": "Zelena linija je cena na veletržnici i služi za poređenje."
+    "historyReferenceNote": "Zelena linija je cena na veletržnici i služi za poređenje.",
+    "rangeSourceLabel": "Raspon · {{source}}",
+    "midpointLabel": "Sredina raspona"
   },
   "loadFailure": {
     "message": "Stranica nije mogla da se učita. Osvežite stranicu.",
@@ -297,15 +300,17 @@
     },
     "leadOne": "{{subject}}: medijana {{median}}, broj mesta: {{count}}.",
     "leadClassesKind": "{{subject}}, {{kind}}: medijana po težinskim klasama: {{parts}}. Broj mesta: {{count}}.",
-    "method": "Medijanu računa Cene sa pijace na osnovu cena koje objavljuje {{sources}}.",
-    "methodMany": "Medijanu računa Cene sa pijace na osnovu cena koje objavljuju {{sources}}.",
     "and": " i ",
     "introTable": {
       "kind": "Tip mesta",
       "all": "Sva mesta"
     },
     "introTitle": "{{subject}}: medijana po težinskim klasama",
-    "introCounts": "Broj mesta: {{counts}}."
+    "introCounts": "Broj mesta: {{counts}}.",
+    "methodStips": "Medijanu računa Cene sa pijace na osnovu najčešćih cena koje objavljuje STIPS.",
+    "methodJkp": "Medijanu računa Cene sa pijace na osnovu sredine raspona koji objavljuje JKP Beogradske pijace.",
+    "methodBoth": "Medijanu računa Cene sa pijace na osnovu najčešćih cena koje objavljuje STIPS i sredine raspona koji objavljuje JKP Beogradske pijace.",
+    "sourceMidpoint": "{{source}} (sredina raspona)"
   },
   "footer": {
     "tagline": "Nezavisni pijačni portal koji omogućava brz i jasan uvid u kretanje cena poljoprivrednih proizvoda na pijacama širom Srbije.",

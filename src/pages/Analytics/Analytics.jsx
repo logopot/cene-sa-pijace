@@ -230,12 +230,12 @@ function Analytics({ rows, loading, error }) {
                 </StaleNote>
               )}
               <PriceValue>
-                {formatPriceValue(analytics.currentMarket.price)}{' '}
+                {analytics.currentMarket.rangeText || formatPriceValue(analytics.currentMarket.price)}{' '}
                 {jedMereLabel ? t('productCard.priceUnit', { unit: jedMereLabel }) : t('productCard.priceNoUnit')}
               </PriceValue>
               <SourceLabel>
                 <SourceLink label={analytics.currentMarket.sourceLabel} productName={identity.proizvod}>
-                  {t('analytics.priceSourceLabel', {
+                  {t(analytics.currentMarket.rangeText ? 'analytics.rangeSourceLabel' : 'analytics.priceSourceLabel', {
                     source: t('productCard.source', { source: analytics.currentMarket.sourceLabel }),
                   })}
                 </SourceLink>

@@ -34,7 +34,7 @@ function formatPrice(value) {
 // cheapest/priciest fields) - cheapest/priciest here are read directly off
 // the first/last entry rather than recomputed.
 function ResponsiveBarChart({ data, highlightKey, emptyMessage, note }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isMobile = useIsMobile()
 
   if (data.length === 0) {
@@ -55,18 +55,20 @@ function ResponsiveBarChart({ data, highlightKey, emptyMessage, note }) {
   // RotatedAxisTick) would rather be full-height rows of horizontal,
   // left-aligned names instead.
   const barRadius = isMobile ? [0, 4, 4, 0] : [4, 4, 0, 0]
-  const tooltipFormatter = (value) => [`${Number(value).toFixed(2)} RSD`, t('analytics.priceLabel')]
+  // A bar of JKP data is the midpoint of the range JKP published, and says so.
+  const tooltipFormatter = (value, _name, item) => [`${Number(value).toFixed(2)} RSD`, item?.payload?.midpoint ? t('analytics.midpointLabel') : t('analytics.priceLabel')]
+  const midpointNote = (entry) => (entry.midpoint ? ` (${t('analytics.midpointLabel').toLocaleLowerCase(i18n.language)})` : '')
 
   return (
     <>
       <Leaderboard>
         <LeaderCard $variant="cheapest">
           <LeaderLabel>{t('analytics.cheapest')}</LeaderLabel>
-          <LeaderValue>{`${cheapest.label} · ${formatPrice(cheapest.price)}`}</LeaderValue>
+          <LeaderValue>{`${cheapest.label} · ${formatPrice(cheapest.price)}${midpointNote(cheapest)}`}</LeaderValue>
         </LeaderCard>
         <LeaderCard $variant="priciest">
           <LeaderLabel>{t('analytics.priciest')}</LeaderLabel>
-          <LeaderValue>{`${priciest.label} · ${formatPrice(priciest.price)}`}</LeaderValue>
+          <LeaderValue>{`${priciest.label} · ${formatPrice(priciest.price)}${midpointNote(priciest)}`}</LeaderValue>
         </LeaderCard>
       </Leaderboard>
 

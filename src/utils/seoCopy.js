@@ -419,7 +419,9 @@ export function hubCopy(lang, facts) {
   }
 
   const from = dateFrom && dateTo && dateFrom !== dateTo ? `${dateFrom} – ${dateTo}` : dateTo || dateFrom
-  const where = sources.length > 0 ? sources.join(en ? ' and ' : ' i ') : ''
+  // JKP publishes a range, not a most common price: our figure for it is the midpoint of the range.
+  const named = sources.map((source) => (source === 'JKP' ? (en ? 'JKP (range midpoint)' : 'JKP (sredina raspona)') : source))
+  const where = named.length > 0 ? named.join(en ? ' and ' : ' i ') : ''
   const tail = (withDate) => (where ? closed(` ${en ? 'Source' : 'Izvor'}: ${where}${withDate && from ? `, ${from}` : ''}`) : '')
   const u = priceUnit(unit)
   let body

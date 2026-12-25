@@ -6,6 +6,7 @@
 // moment before JS finishes - hence the card look in index.html's #snapshot
 // styles mirrors ProductCard rather than being a bare list.
 import { getDisplayPrice, formatDisplayPrice } from '../../src/utils/price.js'
+import { isJkpRow, publishedRangeText } from '../../src/utils/publishedPrice.js'
 import { isBlank } from '../../src/utils/blank.js'
 import { resolveUnit } from '../../src/utils/unit.js'
 import { spaceBeforeParens } from '../../src/utils/formatText.js'
@@ -53,7 +54,7 @@ export function renderCard(row, lang, href, { compact = false, change, stale = f
   const name = translateDataValue(lang, 'proizvod', row.Proizvod)
   const place = placeWithComma(translateDataValue(lang, 'pijaca', pijaca), translateDataValue(lang, 'grad', grad))
   const unit = translateDataValue(lang, 'jedMere', resolveUnit(row.JedMere, row.Kategorija))
-  const priceText = formatDisplayPrice(getDisplayPrice(row))
+  const priceText = isJkpRow(row) ? publishedRangeText(row) : formatDisplayPrice(getDisplayPrice(row))
   const price = stale
     ? tr(lang, 'productCard.lastPrice', { date: lastPriceLabel(row, { short: true }) })
     : priceText ? `${priceText} ${unit ? tr(lang, 'productCard.priceUnit', { unit }) : tr(lang, 'productCard.priceNoUnit')}` : ''
@@ -75,7 +76,7 @@ export function renderCard(row, lang, href, { compact = false, change, stale = f
 
   const computedDrop = typeof change === 'number' && change < 0
   const trend = computedDrop
-    ? `<span class="snap-trend snap-trend-pad">↓ ${escapeHtml(tr(lang, 'productCard.dropPercent', { percent: dropPercent(change) }))}</span>`
+    ? `<span class="snap-trend snap-trend-pad">↓ ${escapeHtml(tr(lang, isJkpRow(row) ? 'productCard.dropPercentMidpoint' : 'productCard.dropPercent', { percent: dropPercent(change) }))}</span>`
     : !compact && KNOWN_TRENDS.has(row.Trend)
     ? `<span class="snap-trend snap-trend-${row.Trend === 'bez promene' ? 'flat' : row.Trend}">${TREND_MARK[row.Trend]} ${escapeHtml(translateDataValue(lang, 'trend', row.Trend))}</span>`
     : ''

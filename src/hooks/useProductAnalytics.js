@@ -8,6 +8,7 @@ import { getAveragePrice as getComparablePrice } from '../utils/price.js'
 import { resolveUnit } from '../utils/unit.js'
 import { getSourceLabel } from '../utils/marketTime.js'
 import { computeCityComparison } from '../utils/productJsonLd.js'
+import { isJkpRow, publishedRangeOf } from '../utils/publishedPrice.js'
 
 function average(values) {
   const valid = values.filter((value) => value !== null && value !== undefined)
@@ -153,6 +154,8 @@ export function useProductAnalytics(rows, productSlug, selectedGrad, categoryNam
         price: average(marketRows.map(getComparablePrice)),
         stale: reference ? !isFreshRow(marketRows[0], reference) : false,
         lastDate: lastPriceLabel(marketRows[0]),
+        // a JKP market's figure is the midpoint of its published range
+        midpoint: marketRows.every(isJkpRow),
       }))
       .filter((entry) => entry.price !== null)
       .sort((a, b) => a.price - b.price)
@@ -191,6 +194,8 @@ export function useProductAnalytics(rows, productSlug, selectedGrad, categoryNam
     if (price === null) return null
     return {
       price,
+      // JKP publishes a range, never a most common price: the header shows the range.
+      rangeText: isJkpRow(latestRows[0]) ? publishedRangeOf(latestRows) : '',
       unit: resolveUnit(latestRows[0].JedMere, latestRows[0].Kategorija),
       sourceLabel: latestRows[0].Source || getSourceLabel(selectedGrad, selectedPijaca),
       // A record too old to be called current: the page says "No current data. Last

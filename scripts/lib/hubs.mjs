@@ -7,6 +7,7 @@ import { getRowTime, getRowRangeLabel } from '../../src/utils/week.js'
 import { hasPrice } from '../../src/utils/price.js'
 import { weightClassOf } from '../../src/utils/offers.js'
 import { resolveUnit } from '../../src/utils/unit.js'
+import { publishedRangeText } from '../../src/utils/publishedPrice.js'
 import { isFreshRow, rowDay, isoOfDay } from '../../src/data/freshness.js'
 import { formatIsoDay } from '../../src/utils/hubView.js'
 
@@ -57,10 +58,17 @@ const published = (value) => (hasPrice(value) ? value : null)
 
 // The unit written next to each price is the source row's own unit of measure ("RSD/kg"; "RSD"
 // when the row has none), and nothing stands next to a price the source did not publish.
+// What the price column of a row says: STIPS - its most common price (CenaDom); JKP - the range it
+// published (or its one price). "-" when the source published none.
+function shownPrice(raw) {
+  if (raw.Source) return publishedRangeText(raw) || '-'
+  return hasPrice(raw.CenaDom) ? String(raw.CenaDom) : '-'
+}
+
 function unitsMatch(units, raw, dv) {
   const unit = dv('jedMere', resolveUnit(raw.JedMere, raw.Kategorija))
   return (
-    units.price === (hasPrice(raw.CenaDom) ? (unit ? `RSD/${unit}` : 'RSD') : '') &&
+    units.price === (shownPrice(raw) === '-' ? '' : unit ? `RSD/${unit}` : 'RSD') &&
     units.min === (hasPrice(raw.CenaMin) ? 'RSD' : '') &&
     units.max === (hasPrice(raw.CenaMax) ? 'RSD' : '')
   )
@@ -86,7 +94,7 @@ export function verifyHubView({ view, slug, lang, index, reference, tr, dv }) {
           published(raw.CenaDom) === ref.dom &&
           same(published(raw.CenaMin), cell.min) &&
           same(published(raw.CenaMax), cell.max) &&
-          same(published(raw.CenaDom), cell.price) &&
+          (raw.Source ? cell.price === shownPrice(raw) : same(published(raw.CenaDom), cell.price)) &&
           cell.place === dv('pijaca', parseMesto(raw.Mesto).pijaca) &&
           cell.city === dv('grad', parseMesto(raw.Mesto).grad) &&
           (!('name' in cell) || cell.name === dv('proizvod', raw.Proizvod)) &&

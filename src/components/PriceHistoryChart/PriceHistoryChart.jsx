@@ -116,7 +116,10 @@ function HoverLayer({ series, hover, scalesRef, data }) {
                 <TooltipRow key={point.key}>
                   <TooltipDot $color={byKey.get(point.key).color} />
                   <TooltipSeriesName>{byKey.get(point.key).label}</TooltipSeriesName>
-                  <TooltipValue>{t('productCard.avgPriceValue', { price: Number(point.value).toFixed(2) })}</TooltipValue>
+                  <TooltipValue>
+                    {byKey.get(point.key).kind === 'jkp' ? `${t('analytics.midpointLabel')}: ` : ''}
+                    {t('productCard.avgPriceValue', { price: Number(point.value).toFixed(2) })}
+                  </TooltipValue>
                 </TooltipRow>
               ))}
             </TooltipCard>

@@ -1,5 +1,6 @@
 import { formatPriceValue } from './price.js'
 import { originOf } from './offers.js'
+import { publishedRangeText } from './publishedPrice.js'
 import { buildMarketRoute } from './market.js'
 import { SUSPICIOUS_RATIO } from './suspiciousPrice.js'
 import { hubHeading, hubLinkLabel } from './seoCopy.js'
@@ -130,7 +131,8 @@ function tableView({ section, lang, tr, dv, unit }) {
       name: dv('proizvod', line.n),
       kind: tr(`productHub.kind.${entry.kind}`),
       origin: line.o ? dv('poreklo', line.o) : '-',
-      price: published(line.dom),
+      // STIPS publishes a most common price (CenaDom); JKP only a range, or one price.
+      price: line.source === 'JKP' ? publishedRangeText({ CenaMin: line.min, CenaMax: line.max, CenaDom: line.dom }) || '-' : published(line.dom),
       min: published(line.min),
       max: published(line.max),
       source: line.source,
@@ -144,7 +146,7 @@ function tableView({ section, lang, tr, dv, unit }) {
       ref: { mesto: entry.mesto, n: line.n, v: line.v, o: line.o, p: line.p, t: line.t, source: line.source, min: line.min, max: line.max, dom: line.dom },
       // The unit written next to a price ("RSD/kg", "RSD/komad"; just "RSD" when the source gives none);
       // nothing next to a price the source did not publish.
-      units: { price: line.dom === null ? '' : priceUnit(unit), min: line.min === null ? '' : 'RSD', max: line.max === null ? '' : 'RSD' },
+      units: { price: cell.price === '-' ? '' : priceUnit(unit), min: line.min === null ? '' : 'RSD', max: line.max === null ? '' : 'RSD' },
       // A cell that only repeats the market's own name ("Stočna pijaca" twice) is left out on a phone.
       dups: repeatsPlace(cell.kind, cell.place) ? ['kind'] : [],
       cells: keys.map((key) => cell[key]),
@@ -258,7 +260,8 @@ function methodView({ model, tr }) {
   const used = unique(model.sections.filter((section) => section.overall).flatMap((section) => section.sources))
   const names = used.sort((a, b) => Object.keys(SOURCE_NAMES).indexOf(a) - Object.keys(SOURCE_NAMES).indexOf(b)).map((source) => SOURCE_NAMES[source] ?? source)
   if (names.length === 0) return ''
-  return tr(names.length > 1 ? 'productHub.methodMany' : 'productHub.method', { sources: names.join(tr('productHub.and')) })
+  const key = used.length > 1 ? 'productHub.methodBoth' : used[0] === 'JKP' ? 'productHub.methodJkp' : 'productHub.methodStips'
+  return tr(key)
 }
 
 // The whole page of one hub. `hub` is the group's config entry (the generated hub file

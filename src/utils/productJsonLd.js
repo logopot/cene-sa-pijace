@@ -43,6 +43,8 @@ export function computeCityComparison(itemRows, isFresh = () => true) {
     .map(([grad, { rows: cityRows }]) => ({
       grad,
       price: highestMarketPrice(cityRows.map(getComparablePrice).filter((price) => price !== null)),
+      // JKP publishes a range: its figure here is the midpoint of that range
+      midpoint: cityRows.every((row) => Boolean(row.Source)),
     }))
     .filter((entry) => entry.price !== null)
     .sort((a, b) => a.price - b.price)

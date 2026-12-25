@@ -106,7 +106,7 @@ test('computed ranges come from fresh rows only', () => {
   const cities = computeCityComparison(rows, fresh)
   assert.deepEqual(cities.map((c) => [c.grad, c.price]), [['Pirot', 90], ['Beograd', 140]])
   const withStale = computeCityComparison(rows)
-  assert.deepEqual(withStale[0], { grad: 'Niš', price: 5 }, 'without the filter the stale row would be the lowest price')
+  assert.deepEqual(withStale[0], { grad: 'Niš', price: 5, midpoint: false }, 'without the filter the stale row would be the lowest price')
   const ld = buildProductJsonLd({ name: 'Krompir', category: 'Povrće', cityComparison: cities })
   assert.equal(ld.offers.lowPrice, 90)
   assert.equal(ld.offers.highPrice, 140)
