@@ -5,17 +5,10 @@
 // content itself (see src/App.jsx), so humans only ever see it for the
 // moment before JS finishes - hence the card look in index.html's #snapshot
 // styles mirrors ProductCard rather than being a bare list.
-import { getDisplayPrice, formatDisplayPrice } from '../../src/utils/price.js'
-import { isJkpRow, publishedRangeText } from '../../src/utils/publishedPrice.js'
-import { isBlank } from '../../src/utils/blank.js'
-import { resolveUnit } from '../../src/utils/unit.js'
-import { spaceBeforeParens } from '../../src/utils/formatText.js'
 import { latestRowsForMarket } from '../../src/utils/seoFacts.js'
 import { placeWithComma, placeLabel } from '../../src/utils/seoCopy.js'
-import { dropPercent } from '../../src/utils/weeklyDrops.js'
-import { lastPriceLabel } from '../../src/data/freshness.js'
 import { parseMesto } from '../../src/utils/market.js'
-import { weightClassOf } from '../../src/utils/offers.js'
+import { cardView } from '../../src/utils/cardView.js'
 import { translateDataValue } from './productLabels.mjs'
 import { readJsonFile } from './googleSheets.mjs'
 
@@ -25,7 +18,6 @@ const LOCALES = {
   en: readJsonFile('public/locales/en/translation.json'),
 }
 
-const KNOWN_TRENDS = new Set(['rast', 'pad', 'bez promene'])
 const TREND_MARK = { rast: '↑', pad: '↓', 'bez promene': '-' }
 
 export function escapeHtml(value) {
@@ -47,53 +39,42 @@ function getSourceLabel(row, grad, pijaca) {
   return row.Source || MARKET_INFO[`${grad}|${pijaca}`]?.sourceLabel || 'STIPS'
 }
 
-// One <li> per priced row. Empty secondary attributes are skipped entirely
-// (same rule as the live ProductCard), never replaced with a placeholder.
-export function renderCard(row, lang, href, { compact = false, change, stale = false } = {}) {
+// One <li> per priced row, with the same data in the same order as the live ProductCard
+// (both are made by src/utils/cardView.js): name, place, caption + price, trend, list, source.
+// `compact` is accepted for old callers and no longer changes what a card says.
+export function renderCard(row, lang, href, { change, previousRow = null, stale = false } = {}) {
   const { grad, pijaca } = parseMesto(row.Mesto)
-  const name = translateDataValue(lang, 'proizvod', row.Proizvod)
-  const place = placeWithComma(translateDataValue(lang, 'pijaca', pijaca), translateDataValue(lang, 'grad', grad))
-  const unit = translateDataValue(lang, 'jedMere', resolveUnit(row.JedMere, row.Kategorija))
-  const priceText = isJkpRow(row) ? publishedRangeText(row) : formatDisplayPrice(getDisplayPrice(row))
-  const price = stale
-    ? tr(lang, 'productCard.lastPrice', { date: lastPriceLabel(row, { short: true }) })
-    : priceText ? `${priceText} ${unit ? tr(lang, 'productCard.priceUnit', { unit }) : tr(lang, 'productCard.priceNoUnit')}` : ''
-
-  const weightClass = weightClassOf(row)?.[lang === 'en' ? 'en' : 'sr'] ?? ''
-  // The weight class is part of what the price is (pigs of 80-120 kg or over 120 kg), so it
-  // is listed on compact cards too.
-  const facts = [
-    ['productCard.weightClass', weightClass],
-    ...(compact ? [] : [
-    ['productCard.packaging', translateDataValue(lang, 'pakovanje', resolveUnit(row.Pakovanje, row.Kategorija))],
-    ['productCard.origin', spaceBeforeParens(translateDataValue(lang, 'poreklo', row.Poreklo))],
-    ['productCard.offer', translateDataValue(lang, 'ponuda', row.Ponuda)],
-    ]),
-  ]
-    .filter(([, value]) => !isBlank(value))
-    .map(([key, value]) => `<span>${escapeHtml(tr(lang, key))}: ${escapeHtml(value)}</span>`)
-    .join('')
-
-  const computedDrop = typeof change === 'number' && change < 0
-  const trend = computedDrop
-    ? `<span class="snap-trend snap-trend-pad">↓ ${escapeHtml(tr(lang, 'productCard.dropPercent', { percent: dropPercent(change) }))}</span>`
-    : !compact && KNOWN_TRENDS.has(row.Trend)
-    ? `<span class="snap-trend snap-trend-${row.Trend === 'bez promene' ? 'flat' : row.Trend}">${TREND_MARK[row.Trend]} ${escapeHtml(translateDataValue(lang, 'trend', row.Trend))}</span>`
+  const view = cardView({
+    row,
+    previousRow,
+    change,
+    stale,
+    lang,
+    tr: (key, vars) => tr(lang, key, vars),
+    dv: (field, value) => translateDataValue(lang, field, value),
+    capitalize: (value) => value.charAt(0).toUpperCase() + value.slice(1),
+    sourceLabel: getSourceLabel(row, grad, pijaca),
+  })
+  const place = placeWithComma(view.place.pijaca, view.place.grad)
+  const title = href ? `<a href="${escapeHtml(href)}">${escapeHtml(view.name)}</a>` : escapeHtml(view.name)
+  const price = !view.price
+    ? ''
+    : view.price.stale
+      ? `<span class="snap-price snap-stale">${escapeHtml(view.price.text)}</span>`
+      : `<span class="snap-caption">${escapeHtml(view.price.label)}</span><span class="snap-price">${escapeHtml(view.price.text)}</span>`
+  const trend = view.trend.kind
+    ? `<span class="snap-trend snap-trend-${view.trend.kind === 'bez promene' ? 'flat' : view.trend.kind}">${TREND_MARK[view.trend.kind]} ${escapeHtml(view.trend.text)}</span>`
     : ''
-
-  const title = href
-    ? `<a href="${escapeHtml(href)}">${escapeHtml(name)}</a>`
-    : escapeHtml(name)
+  const facts = view.facts.map(({ label, value }) => `<span>${escapeHtml(label)}: ${escapeHtml(value)}</span>`).join('')
 
   return [
     '<li class="snap-card">',
     `<strong class="snap-name">${title}</strong>`,
     `<span class="snap-place">${escapeHtml(place)}</span>`,
-    price ? `<span class="snap-price${stale ? ' snap-stale' : ''}">${escapeHtml(price)}</span>` : '',
-    isJkpRow(row) && computedDrop && !stale ? `<span class="snap-note">${escapeHtml(tr(lang, 'productCard.dropMidpointNote'))}</span>` : '',
-    isJkpRow(row) && !stale && !compact ? `<span class="snap-facts"><span>${escapeHtml(tr(lang, 'productCard.measuredOn'))}: ${escapeHtml(`${lastPriceLabel(row)}.`)}</span></span>` : '',
+    price,
+    trend,
     facts ? `<span class="snap-facts">${facts}</span>` : '',
-    `<span class="snap-foot"><span>${escapeHtml(tr(lang, 'productCard.source', { source: getSourceLabel(row, grad, pijaca) }))}</span>${trend}</span>`,
+    `<span class="snap-foot">${escapeHtml(view.source)}</span>`,
     '</li>',
   ].join('')
 }

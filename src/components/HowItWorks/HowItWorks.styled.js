@@ -8,11 +8,16 @@ export const Section = styled.section`
 `
 
 export const Heading = styled.h2`
-  font-size: 1.4rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.primaryGreen};
   text-align: center;
   margin-bottom: 2rem;
+
+  @media (min-width: 768px) {
+    font-size: 1.375rem;
+  }
 `
 
 export const StepCard = styled.div`

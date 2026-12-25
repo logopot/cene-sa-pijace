@@ -80,9 +80,9 @@ function WeeklyTrends({ drops }) {
         </SectionHeader>
         <Viewport>
           <Track ref={trackRef} onScroll={handleScroll}>
-            {drops.map(({ row, change }) => (
+            {drops.map(({ row, previousRow, change }) => (
               <Slide key={`${row.Mesto}-${row.Proizvod}-${row.Velicina}-${row.Pakovanje}-${row.Source}`}>
-                <ProductCard row={row} change={change} />
+                <ProductCard row={row} previousRow={previousRow} change={change} />
               </Slide>
             ))}
           </Track>

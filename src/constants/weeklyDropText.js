@@ -5,11 +5,11 @@
 export const WEEKLY_DROP_FALLBACKS = {
   sr: {
     'weeklyTrends.subtitle': 'Proizvodi sa najvećim padom cene u odnosu na prethodnu nedelju.',
-    'productCard.dropPercent': 'pad cene −{{percent}}%',
+    'productCard.dropPercent': 'pad {{percent}}%',
   },
   en: {
     'weeklyTrends.subtitle': 'Products with the biggest price drop compared with the previous week.',
-    'productCard.dropPercent': 'price drop −{{percent}}%',
+    'productCard.dropPercent': 'down {{percent}}%',
   },
 }
 

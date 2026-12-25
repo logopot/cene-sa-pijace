@@ -136,7 +136,7 @@
   },
   "productCard": {
     "source": "Izvor: {{source}}",
-    "dropPercent": "pad cene −{{percent}}%",
+    "dropPercent": "pad {{percent}}%",
     "lastPrice": "Poslednja cena: {{date}}",
     "avgPrice": "Najčešća cena",
     "avgPriceValue": "{{price}} RSD",
@@ -151,8 +151,18 @@
     "noTrend": "Bez trenda",
     "noTrendTitle": "Pogledaj kretanje cene od početka godine",
     "weightClass": "Težinska klasa",
-    "measuredOn": "Datum merenja",
-    "dropMidpointNote": "računato po sredini raspona"
+    "range": "Raspon",
+    "single": "Cena",
+    "previousWeek": "Prošle nedelje",
+    "measuredOn": "Mereno",
+    "heads": "Broj grla",
+    "note": "Napomena",
+    "trend": {
+      "pad": "pad",
+      "rast": "rast",
+      "flat": "bez promene"
+    },
+    "dropAria": "pad {{percent}}% u odnosu na prethodnu nedelju"
   },
   "results": {
     "loading": "Učitavanje podataka...",

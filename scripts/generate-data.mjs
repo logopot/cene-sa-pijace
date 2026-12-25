@@ -166,9 +166,9 @@ function buildSnapshots(latestRows, reference, hubData, sourceIndex) {
   // text snapshot lists exactly the cards the page shows, with the same badge.
   const { drops, candidates, rejected } = analyzeWeeklyDrops(latestRows)
   console.log(`[generate-data] weekly drops: ${drops.length} shown of ${candidates} candidates, rejected ${JSON.stringify(rejected)}`)
-  const dropCards = drops.map(({ row, change }) => {
+  const dropCards = drops.map(({ row, previousRow, change }) => {
     const { grad, pijaca } = parseMesto(row.Mesto)
-    return renderCard(row, homeLang, productPath(grad, pijaca, row.Kategorija, row.Proizvod, homeLang), { change })
+    return renderCard(row, homeLang, productPath(grad, pijaca, row.Kategorija, row.Proizvod, homeLang), { change, previousRow })
   })
   const cityLinks = Array.from(cities.values())
     .sort((a, b) => a.localeCompare(b))

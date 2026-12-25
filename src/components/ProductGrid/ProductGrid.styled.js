@@ -11,8 +11,7 @@ export const Section = styled.section`
 export const CardGrid = styled.div`
   display: grid;
   grid-template-columns: 1fr;
-  grid-auto-rows: 1fr;
-  gap: 1rem;
+  gap: 0 1rem;
 
   @media (min-width: 768px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -22,7 +21,8 @@ export const CardGrid = styled.div`
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  @media (min-width: 1200px) {
+  /* Four columns only when a card is wide enough for the price and its trend tag side by side. */
+  @media (min-width: 1400px) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 `

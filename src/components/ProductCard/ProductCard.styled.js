@@ -1,26 +1,39 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { Link } from "react-router-dom";
 import { Card } from "react-bootstrap";
 import { AppIconWrapper } from "../../styles/Card.styled.js";
 
+// The card is four rows - header, price, list, footer - that it shares with the cards beside
+// it (subgrid): each row is as tall as the tallest card needs, so the same part of every card in
+// a row sits at the same height with no space reserved. The parent (a grid, see ProductGrid and
+// WeeklyTrends) has no row gap; the space between cards is the bottom margin of the link.
+export const CARD_ROWS = 4;
+
+// For the parent grid's direct child and every wrapper down to the card body.
+export const cardSubgrid = css`
+  display: grid;
+  grid-row: span ${CARD_ROWS};
+  grid-template-rows: subgrid;
+  row-gap: 0;
+`;
+
 export const StyledCard = styled(Card)`
+  ${cardSubgrid}
   position: relative;
   z-index: 1;
-  height: 100%;
   border: none;
   border-radius: ${({ theme }) => theme.radius.xl};
   background-color: ${({ theme }) => theme.colors.surface};
   cursor: pointer;
-  container-type: inline-size;
   box-shadow: ${({ theme }) => theme.shadow.sm};
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
 
   .card-body {
-    display: flex;
-    flex-direction: column;
+    ${cardSubgrid}
     padding: ${({ theme }) => theme.spacing.lg};
+    min-width: 0;
   }
 
   /* Without position+z-index a hovered card is still a static-flow sibling,
@@ -35,15 +48,14 @@ export const StyledCard = styled(Card)`
 `;
 
 // Wraps StyledCard rather than replacing its tag via "as" - an <a> taking over
-// the card's own flex/width rules previously collapsed it to content width,
-// clipping the price row after the unit. This wrapper only ever contributes
-// block-level sizing and link resets; all card visuals stay on StyledCard.
+// the card's own rules previously collapsed it to content width. This wrapper only
+// contributes the shared rows, the space under the card and link resets.
 export const CardLink = styled(Link)`
-  display: block;
-  width: 100%;
-  height: 100%;
+  ${cardSubgrid}
+  margin-bottom: ${({ theme }) => theme.spacing.md};
   color: inherit;
   text-decoration: none;
+  border-radius: ${({ theme }) => theme.radius.xl};
 
   &:hover,
   &:focus-visible {
@@ -51,22 +63,33 @@ export const CardLink = styled(Link)`
     text-decoration: none;
   }
 
+  &:hover ${StyledCard} {
+    outline: 1px solid ${({ theme }) => theme.colors.primaryGreen};
+    outline-offset: -1px;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
   &:focus-visible ${StyledCard} {
     box-shadow: ${({ theme }) => theme.shadow.cardHover};
-    outline: 2px solid ${({ theme }) => theme.colors.primaryGreen};
+    outline: 3px solid ${({ theme }) => theme.colors.primaryGreen};
     outline-offset: 2px;
   }
 `;
 
+// Icon on the left, name and - right under it - the place on the right; all top-aligned.
+// Long names and places wrap, nothing is cut.
 export const CardHeader = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: ${({ theme }) => theme.spacing.md};
-  margin-bottom: ${({ theme }) => theme.spacing.md};
-  width: 100%;
+  min-width: 0;
 `;
 
 export const IconCircle = styled(AppIconWrapper)`
+  flex-shrink: 0;
   background-color: ${({ theme }) => theme.colors.iconBg};
   color: ${({ theme }) => theme.colors.primaryGreen};
 `;
@@ -79,30 +102,19 @@ export const TitleBlock = styled.div`
   text-align: left;
 `;
 
-// Two-line clamp: a very long name is cut with an ellipsis (full text in the
-// title attribute) so one unusually long card cannot inflate the others.
-const clampLines = (lines) => `
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: ${lines};
-  line-clamp: ${lines};
-  overflow: hidden;
-  overflow-wrap: anywhere;
-`;
-
 export const ProductTitle = styled(Card.Title)`
-  ${clampLines(2)}
+  overflow-wrap: anywhere;
   font-size: 1.15rem;
   line-height: 1.25;
   font-weight: ${({ theme }) => theme.font.weight.medium};
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.titleDark};
-  margin-bottom: 0;
+  margin: 0;
   min-width: 0;
 `;
 
 export const MarketSubtitle = styled(Card.Subtitle)`
-  ${clampLines(2)}
+  overflow-wrap: anywhere;
   font-size: 0.875rem;
   line-height: 1.3;
   font-weight: ${({ theme }) => theme.font.weight.regular};
@@ -111,142 +123,80 @@ export const MarketSubtitle = styled(Card.Subtitle)`
   text-align: left;
 `;
 
-// Footer items share one row height (the trend badge's), so the divider above
-// sits at the same place whether or not a badge is rendered.
-const FOOTER_ITEM_HEIGHT = "1.75rem";
-
-// The source is always shown whole: it wraps onto more lines rather than being cut, and
-// when it does not fit beside the trend tag it takes its own row above it.
-export const SourceTag = styled.span`
-  flex: 1 1 auto;
-  min-width: 0;
-  line-height: 1.3;
-  padding: 0.2rem 0;
-  font-size: 0.75rem;
-  font-weight: ${({ theme }) => theme.font.weight.regular};
-  color: ${({ theme }) => theme.colors.textMuted};
-  overflow-wrap: anywhere;
-`;
-
-// Tags flow into two columns; a tag that is alone in its row spans both.
-// Sized by content only - equal card heights come from the list/carousel
-// container, not from reserving space here.
-export const MetaGrid = styled.div`
+// 16px under the header: the caption row is 24px (room for the trend tag when it moves up) with
+// the caption at its bottom, so with 8px above it the caption sits 16px below the header.
+export const PriceBlock = styled.div`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 1rem 0;
+  grid-template-rows: 1.5rem 2.1rem;
+  margin-top: ${({ theme }) => theme.spacing.xs};
+  min-width: 0;
+  /* The size of the price follows the width of the card. (Not on the card itself: containment
+     would stop it from sharing its rows with the cards beside it.) */
+  container-type: inline-size;
 `;
 
-export const MetaBadge = styled.div`
-  grid-column: ${({ $fullWidth }) => ($fullWidth ? "1 / -1" : "auto")};
+// Grey like the names in the list, so the price is the only strongly emphasised thing; 2px above the price.
+export const PriceLabel = styled.div`
+  align-self: end;
+  padding-bottom: 2px;
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  font-weight: ${({ theme }) => theme.font.weight.regular};
+  color: ${({ theme }) => theme.colors.textMuted};
+`;
+
+// Price on the left, trend tag at the right edge. When both do not fit on one line the tag wraps
+// UPWARDS (wrap-reverse) into the caption row, at the right edge - never below the price, so the
+// height of the block never changes. The price itself never wraps.
+export const PriceRow = styled.div`
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.15rem;
-  background: ${({ theme }) => theme.colors.borderLight};
-  border-radius: ${({ theme }) => theme.radius.lg};
-  padding: 0.45rem 0.65rem;
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: ${({ theme }) => theme.spacing.xs};
+  height: 2.1rem;
   min-width: 0;
 `;
 
-export const MetaLabel = styled.span`
-  max-width: 100%;
-  font-size: 0.68rem;
-  font-weight: ${({ theme }) => theme.font.weight.regular};
-  color: ${({ theme }) => theme.colors.textMuted};
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-export const MetaValue = styled.span`
-  max-width: 100%;
-  font-size: 0.85rem;
-  font-weight: ${({ theme }) => theme.font.weight.medium};
-  color: ${({ theme }) => theme.colors.textDark};
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-export const FieldRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.85rem;
-  padding: 0.3rem 0;
-`;
-
-export const FieldLabel = styled.span`
-  color: ${({ theme }) => theme.colors.textMuted};
-  font-weight: ${({ theme }) => theme.font.weight.medium};
-`;
-
-export const FieldValue = styled.span`
-  color: ${({ theme }) => theme.colors.textDark};
-  font-weight: ${({ theme }) => theme.font.weight.regular};
-  text-align: right;
-`;
-
-// The "Last price: 24.09." line of a stale card: same place as the price, quieter -
-// plain muted text (contrast kept, no reduced opacity).
-export const StalePrice = styled.div`
-  margin-top: auto;
-  padding-top: ${({ theme }) => theme.spacing.xs};
-  margin-bottom: ${({ theme }) => theme.spacing.md};
-  font-size: 0.95rem;
-  font-weight: ${({ theme }) => theme.font.weight.medium};
-  color: ${({ theme }) => theme.colors.textSecondary};
-`
-
-// Small grey line right under the price of a JKP card whose drop was worked out from the middle
-// of the published range. It takes no height of its own (it sits in the gap under the price),
-// so prices of cards in a row stay level whether they carry it or not.
-export const MidpointNote = styled.div`
-  margin-top: -16px;
-  margin-bottom: 4px;
-  font-size: 0.7rem;
-  line-height: 12px;
-  color: ${({ theme }) => theme.colors.textMuted};
-`;
-
+// A big bold number with the unit small beside it on the same baseline.
 export const PriceValue = styled.div`
-  margin-top: auto;
-  padding-top: ${({ theme }) => theme.spacing.xs};
-  margin-bottom: ${({ theme }) => theme.spacing.md};
-  font-size: 1.5rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 2.1rem;
+`;
+
+export const PriceAmount = styled.span`
+  font-size: 1.75rem;
   font-weight: ${({ theme }) => theme.font.weight.bold};
   color: ${({ theme }) => theme.colors.titleDark};
   letter-spacing: -0.02em;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 
-  @container (max-width: 340px) {
-    font-size: 1.2rem;
+  @container (max-width: 330px) {
+    font-size: 1.5rem;
   }
 
-  @container (max-width: 280px) {
-    font-size: 1.05rem;
+  @container (max-width: 270px) {
+    font-size: 1.25rem;
   }
 `;
 
-// Merges the source attribution and the trend indicator into one row so the
-// card doesn't need two separate trailing lines.
-export const CardFooter = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  gap: 0.75rem;
-  margin-top: 0;
-  padding-top: 12px;
-  border-top: 1px solid ${({ theme }) => theme.colors.borderLight};
+export const PriceUnit = styled.span`
+  font-size: 0.875rem;
+  font-weight: ${({ theme }) => theme.font.weight.medium};
+  color: ${({ theme }) => theme.colors.textSecondary};
+`;
+
+// The "Last price: 24.09." of a stale card: in the place of the price, quieter.
+export const StalePrice = styled.div`
+  grid-row: 2;
+  font-size: 1rem;
+  line-height: 2.1rem;
+  font-weight: ${({ theme }) => theme.font.weight.medium};
+  color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
 const TREND_VARIANTS = {
@@ -262,31 +212,22 @@ const TREND_VARIANTS = {
     bg: ({ theme }) => theme.colors.neutralTintSoft,
     fg: ({ theme }) => theme.colors.textSecondary,
   },
-  none: {
-    bg: ({ theme }) => theme.colors.neutralTintSoft,
-    fg: ({ theme }) => theme.colors.textMuted,
-  },
 };
 
-function trendVariant($trend) {
-  return TREND_VARIANTS[$trend] ?? TREND_VARIANTS.none;
-}
-
-// Minimalist fintech-style trend tag: tinted background, colored typography,
-// a micro-chevron icon - no pill border, kept light and text-forward.
 export const TrendIndicator = styled.span`
   display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
   margin-left: auto;
-  align-items: center;
+  white-space: nowrap;
   gap: 0.2rem;
-  font-size: 0.8rem;
-  height: ${FOOTER_ITEM_HEIGHT};
+  font-size: 0.8125rem;
+  height: 1.5rem;
   font-weight: ${({ theme }) => theme.font.weight.bold};
   border-radius: ${({ theme }) => theme.radius.lg};
-  padding: 0 0.6rem;
-  background-color: ${(props) => trendVariant(props.$trend).bg(props)};
-  color: ${(props) => trendVariant(props.$trend).fg(props)};
+  padding: 0 0.4rem;
+  background-color: ${(props) => TREND_VARIANTS[props.$trend].bg(props)};
+  color: ${(props) => TREND_VARIANTS[props.$trend].fg(props)};
 
   svg {
     width: 14px;
@@ -295,14 +236,53 @@ export const TrendIndicator = styled.span`
   }
 `;
 
-export const CommentText = styled.p`
-  font-size: 0.8rem;
-  font-style: italic;
-  color: ${({ theme }) => theme.colors.textMuted};
+// Name in grey on the left, value on the right; no boxes. 16px under the price.
+export const FactList = styled.dl`
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: ${({ theme }) => theme.spacing.xs};
+  margin: ${({ theme }) => theme.spacing.md} 0 0;
+  min-width: 0;
+`;
+
+export const FactRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: ${({ theme }) => theme.spacing.sm};
+  font-size: 0.875rem;
+  line-height: 1.3;
+`;
+
+export const FactName = styled.dt`
+  flex-shrink: 0;
   margin: 0;
-  padding-top: 0.5rem;
+  font-weight: ${({ theme }) => theme.font.weight.regular};
+  color: ${({ theme }) => theme.colors.textMuted};
+`;
+
+export const FactValue = styled.dd`
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  font-weight: ${({ theme }) => theme.font.weight.medium};
+  color: ${({ theme }) => theme.colors.textDark};
+  overflow-wrap: anywhere;
+`;
+
+// The line and the whole source, at the bottom edge of the card; at least 16px under the list.
+export const CardFooter = styled.div`
+  margin-top: ${({ theme }) => theme.spacing.md};
+  padding-top: ${({ theme }) => theme.spacing.sm};
   border-top: 1px solid ${({ theme }) => theme.colors.borderLight};
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+`;
+
+export const SourceTag = styled.span`
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  font-weight: ${({ theme }) => theme.font.weight.regular};
+  color: ${({ theme }) => theme.colors.textMuted};
+  overflow-wrap: anywhere;
 `;

@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { CARD_ROWS, cardSubgrid } from '../ProductCard/ProductCard.styled.js'
 
 export const Section = styled.section`
   padding: 1.5rem 0;
@@ -18,10 +19,15 @@ export const HeaderText = styled.div`
 `
 
 export const Heading = styled.h2`
-  font-size: 1.4rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.primaryGreen};
-  margin-bottom: 0.25rem;
+  margin: 0 0 0.25rem;
+
+  @media (min-width: 768px) {
+    font-size: 1.375rem;
+  }
 `
 
 export const Subtitle = styled.p`
@@ -85,8 +91,24 @@ export const Viewport = styled.div`
 `
 
 export const Track = styled.div`
-  display: flex;
-  gap: 1.5rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(${CARD_ROWS}, auto);
+  /* 48px of the next card peeks in on mobile, so it reads as swipeable. */
+  grid-auto-columns: calc(100% - 48px);
+
+  @media (min-width: 576px) {
+    grid-auto-columns: calc((100% - 1.5rem) / 2);
+  }
+
+  @media (min-width: 992px) {
+    grid-auto-columns: calc((100% - 3rem) / 3);
+  }
+
+  @media (min-width: 1400px) {
+    grid-auto-columns: calc((100% - 4.5rem) / 4);
+  }
+  gap: 0 1.5rem;
   overflow-x: auto;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
@@ -114,21 +136,8 @@ export const Track = styled.div`
 `
 
 export const Slide = styled.div`
-  flex-shrink: 0;
+  ${cardSubgrid}
   scroll-snap-align: start;
   /* Leaves 48px of the next card peeking in on mobile, signaling the track
      is swipeable instead of reading as a single full-bleed card. */
-  width: calc(100% - 48px);
-
-  @media (min-width: 576px) {
-    width: calc((100% - 1.5rem) / 2);
-  }
-
-  @media (min-width: 992px) {
-    width: calc((100% - 3rem) / 3);
-  }
-
-  @media (min-width: 1200px) {
-    width: calc((100% - 4.5rem) / 4);
-  }
 `

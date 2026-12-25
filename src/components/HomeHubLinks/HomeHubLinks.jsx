@@ -5,7 +5,7 @@ import { HubsContext } from '../../context/hubsContext.js'
 import { HOME_HUB_SLUGS } from '../../data/homeHubs.js'
 import { buildHomeHubLinks } from '../../utils/homeHubLinks.js'
 import { buildHubIndexRoute } from '../../utils/hubRoutes.js'
-import { Wrap, Heading, Subtitle, List, HubLink } from './HomeHubLinks.styled.js'
+import { Wrap, Heading, Subtitle, List, HubLink, AllButton } from './HomeHubLinks.styled.js'
 
 // The homepage section "Cene po proizvodu": links to the "price in all of Serbia" pages
 // of the most searched products, and to the page of all of them.
@@ -26,10 +26,8 @@ function HomeHubLinks() {
               <HubLink to={link.href}>{link.label}</HubLink>
             </li>
           ))}
-          <li>
-            <HubLink to={buildHubIndexRoute(i18n.language)}>{t('productHub.homeAll')}</HubLink>
-          </li>
         </List>
+        <AllButton to={buildHubIndexRoute(i18n.language)}>{t('productHub.homeAll')}</AllButton>
       </Wrap>
     </Container>
   )

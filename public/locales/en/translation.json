@@ -136,7 +136,7 @@
   },
   "productCard": {
     "source": "Source: {{source}}",
-    "dropPercent": "price drop −{{percent}}%",
+    "dropPercent": "down {{percent}}%",
     "lastPrice": "Last price: {{date}}",
     "avgPrice": "Most common price",
     "avgPriceValue": "{{price}} RSD",
@@ -151,8 +151,18 @@
     "noTrend": "No trend",
     "noTrendTitle": "View price trend since the start of the year",
     "weightClass": "Weight class",
-    "measuredOn": "Measured on",
-    "dropMidpointNote": "calculated from the range midpoint"
+    "range": "Range",
+    "single": "Price",
+    "previousWeek": "Last week",
+    "measuredOn": "Measured",
+    "heads": "Number of animals",
+    "note": "Note",
+    "trend": {
+      "pad": "down",
+      "rast": "up",
+      "flat": "no change"
+    },
+    "dropAria": "down {{percent}}% compared with the previous week"
   },
   "results": {
     "loading": "Loading data...",
