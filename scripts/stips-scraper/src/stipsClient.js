@@ -50,16 +50,28 @@ const HEADER_FIELD_PATTERNS = [
   { pattern: /te.ina.*uzrast/i, field: 'velicina' },
   { pattern: /^pakovanje$/i, field: 'pakovanje' },
   { pattern: /^poreklo$/i, field: 'poreklo' },
+  // Livestock ("Meso") only: the breed of the animal (HF, SM...)
+  { pattern: /^rasa$/i, field: 'rasa' },
   { pattern: /^jed\.?\s*mere$/i, field: 'jedMere' },
 ]
 
-// Unmapped headers (e.g. livestock's "Rasa"/breed) are dropped - there's no
-// column for them in our sheet schema.
+// A header the scraper does not know is an ERROR, not something to skip: STIPS changed its
+// tables, and guessing which cell is which would write wrong prices into the sheet. The scraper
+// stops with a clear message before anything of that week is written.
 function mapHeaderToField(label) {
-  return HEADER_FIELD_PATTERNS.find(({ pattern }) => pattern.test(label.trim()))?.field ?? null
+  const field = HEADER_FIELD_PATTERNS.find(({ pattern }) => pattern.test(label.trim()))?.field
+  if (!field) throw new Error(`STIPS table header changed: unknown column "${label}" - nothing was written`)
+  return field
 }
 
-function parsePriceTable(html) {
+// The columns after the price group, read by their header (not by position).
+const TAIL_FIELD_PATTERNS = [
+  { pattern: /^trend$/i, field: 'trend' },
+  { pattern: /^ponuda/i, field: 'ponuda' },
+  { pattern: /^komentar$/i, field: 'komentar' },
+]
+
+export function parsePriceTable(html) {
   const $ = cheerio.load(html)
   const rows = []
 
@@ -73,8 +85,22 @@ function parsePriceTable(html) {
     // headerCells[0] is "R.Br.", followed by the identity columns, then the
     // "Cena(din)" group cell (colspan=3) and finally Trend/Ponuda/Komentar.
     const cenaIndex = headerCells.findIndex((label) => /^cena/i.test(label))
+    if (headerCells.length === 0) return // a table without a header row carries no prices
+    if (cenaIndex < 1) throw new Error(`STIPS table header changed: no "Cena" column in [${headerCells.join(', ')}] - nothing was written`)
     const identityFields = headerCells.slice(1, cenaIndex).map(mapHeaderToField)
-    const expectedCells = identityFields.length + 7 // + rbr + min/max/dom + trend/ponuda/komentar
+    if (!identityFields.includes('proizvod')) throw new Error(`STIPS table header changed: no product column in [${headerCells.join(', ')}] - nothing was written`)
+    // The price group is ONE header cell over three data cells (min, max, most common).
+    const tailOffsets = {}
+    headerCells.slice(cenaIndex + 1).forEach((label, i) => {
+      const field = TAIL_FIELD_PATTERNS.find(({ pattern }) => pattern.test(label.trim()))?.field
+      if (!field) throw new Error(`STIPS table header changed: unknown column "${label}" after the prices - nothing was written`)
+      tailOffsets[field] = cenaIndex + 3 + i
+    })
+    for (const { field } of TAIL_FIELD_PATTERNS) {
+      if (tailOffsets[field] === undefined) throw new Error(`STIPS table header changed: column "${field}" is missing - nothing was written`)
+    }
+    // data cells of a row: rbr + identity columns + min/max/dom + the tail columns
+    const expectedCells = cenaIndex + 3 + Object.keys(tailOffsets).length
 
     $(table)
       .find('tbody tr')
@@ -85,7 +111,7 @@ function parsePriceTable(html) {
           .get()
         if (cells.length < expectedCells) return
 
-        const record = { rbr: Number(cells[0]) || null, proizvod: '', velicina: '', pakovanje: '', poreklo: '', jedMere: '' }
+        const record = { rbr: Number(cells[0]) || null, proizvod: '', velicina: '', pakovanje: '', poreklo: '', jedMere: '', rasa: '' }
         identityFields.forEach((field, i) => {
           if (field) record[field] = cells[1 + i]
         })
@@ -94,9 +120,9 @@ function parsePriceTable(html) {
         record.cenaMin = parsePrice(cells[priceStart])
         record.cenaMax = parsePrice(cells[priceStart + 1])
         record.cenaDom = parsePrice(cells[priceStart + 2])
-        record.trend = cells[priceStart + 3]
-        record.ponuda = cells[priceStart + 4]
-        record.komentar = cells[priceStart + 5]
+        record.trend = cells[tailOffsets.trend]
+        record.ponuda = cells[tailOffsets.ponuda]
+        record.komentar = cells[tailOffsets.komentar]
 
         rows.push(record)
       })

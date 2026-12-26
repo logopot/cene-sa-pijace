@@ -62,6 +62,8 @@ async function scrapeWeek(year, week) {
           Trend: product.trend,
           Ponuda: product.ponuda,
           Komentar: product.komentar,
+          // the breed (livestock only; "sve rase" when STIPS does not tell them apart); '' elsewhere
+          Rasa: product.rasa,
           ScrapedAt: scrapedAt,
         })
       }
@@ -80,6 +82,11 @@ export async function run() {
   let totalAppended = 0
   for (const week of weeks) {
     const rows = await scrapeWeek(year, week)
+    if (process.env.STIPS_DRY_RUN) {
+      // Nothing is sent to Google Sheets in a dry run.
+      console.log(`DRY RUN: scraped ${rows.length} price rows for week ${week.label}, nothing written.`)
+      continue
+    }
     console.log(`Scraped ${rows.length} price rows for week ${week.label}, upserting to Google Sheets...`)
     const result = await upsertRows(rows)
     console.log(`  Updated ${result.updated} rows, appended ${result.appended} rows.`)
