@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
-import { LuMessageSquareText } from 'react-icons/lu'
+import { LuArrowLeft, LuMessageSquareText } from 'react-icons/lu'
 import SEO from '../../components/SEO/SEO.jsx'
 import { SITE_URL } from '../../constants/seo.js'
 import { getFeedbackPath } from '../../constants/routeLocales.js'
@@ -10,11 +11,9 @@ import { withFallback } from '../../utils/feedbackText.js'
 import { getFormState } from '../../utils/feedbackFormState.js'
 import { readLastRoute } from '../../utils/lastRoute.js'
 import { NAME_MAX, MESSAGE_MIN, MESSAGE_MAX, validateFeedback, pageTypeFromPath } from '../../utils/feedbackRules.js'
+import { BackButton, PageHeader, IconWrap, Title } from '../../components/DisclaimerPage/DisclaimerPage.styled.js'
 import {
   Page,
-  PageHeader,
-  IconWrap,
-  Title,
   Form,
   Field,
   Label,
@@ -71,6 +70,7 @@ function loadTurnstile() {
 
 function Feedback() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   // The page the visitor was on before opening the form (see lastRoute.js);
   // empty after a direct visit.
   const [page] = useState(() => readLastRoute())
@@ -242,14 +242,19 @@ function Feedback() {
         url={`${SITE_URL}${getFeedbackPath(language)}`}
         noindex
       />
-      <Page>
-        <PageHeader>
-          <IconWrap>
-            <LuMessageSquareText />
-          </IconWrap>
-          <Title>{tx('feedback.title')}</Title>
-        </PageHeader>
+      <BackButton type="button" onClick={() => navigate('/')}>
+        <LuArrowLeft />
+        {t('disclaimer.back')}
+      </BackButton>
 
+      <PageHeader>
+        <IconWrap>
+          <LuMessageSquareText />
+        </IconWrap>
+        <Title>{tx('feedback.title')}</Title>
+      </PageHeader>
+
+      <Page>
         <Notes>
           <Note>{tx('feedback.notePrivacy')}</Note>
           <Note>{tx('feedback.noteSources')}</Note>

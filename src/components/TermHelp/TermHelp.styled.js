@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { Link } from 'react-router-dom'
+import TextLink from '../TextLink/TextLink.jsx'
 
 export const Wrap = styled.span`
   position: relative;
@@ -74,14 +74,7 @@ export const NoteText = styled.span`
   display: block;
 `
 
-export const NoteLink = styled(Link)`
+export const NoteLink = styled(TextLink)`
   display: inline-block;
   margin-top: ${({ theme }) => theme.spacing.xs};
-  font-weight: ${({ theme }) => theme.font.weight.semibold};
-  color: ${({ theme }) => theme.colors.primaryGreen};
-
-  &:hover,
-  &:focus-visible {
-    color: ${({ theme }) => theme.colors.primaryHover};
-  }
 `

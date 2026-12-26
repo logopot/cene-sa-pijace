@@ -1,26 +1,10 @@
 import styled from 'styled-components'
-import { PageHeading } from '../../styles/Headings.styled.js'
-import { AppIconWrapper } from '../../styles/Card.styled.js'
 
+// The form stays narrower than the page, aligned to the left edge with the title above it.
 export const Page = styled.div`
   max-width: 640px;
-  margin: 0 auto;
-  padding: ${({ theme }) => theme.spacing.lg} 0 ${({ theme }) => theme.spacing.xl};
+  padding: 0 0 ${({ theme }) => theme.spacing.xl};
 `
-
-export const PageHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing.md};
-  margin-bottom: ${({ theme }) => theme.spacing.lg};
-`
-
-export const IconWrap = styled(AppIconWrapper)`
-  background-color: ${({ theme }) => theme.colors.iconBg};
-  color: ${({ theme }) => theme.colors.primaryGreen};
-`
-
-export const Title = PageHeading
 
 export const Form = styled.form`
   display: flex;

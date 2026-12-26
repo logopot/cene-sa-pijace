@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
-import { Col, Container, Row } from 'react-bootstrap'
-import { LuChartLine, LuSearch, LuWallet } from 'react-icons/lu'
+import { Container } from 'react-bootstrap'
+import { LuBookOpen, LuChartLine, LuSearch, LuWallet } from 'react-icons/lu'
 import { getGuidePath } from '../../constants/routeLocales.js'
-import { Section, Heading, StepCard, StepIcon, StepTitle, StepDescription, GuideLink } from './HowItWorks.styled.js'
+import { Section, Heading, Steps, StepCard, StepIcon, StepTitle, StepBody, StepDescription, StepLink } from './HowItWorks.styled.js'
 
+// The fourth tile leads to the guide ("Kako čitati cene"); the others are steps without a link.
 const STEPS = [
   { key: 'search', icon: LuSearch },
   { key: 'compare', icon: LuChartLine },
   { key: 'buy', icon: LuWallet },
+  { key: 'guide', icon: LuBookOpen, guide: true },
 ]
 
 function HowItWorks() {
@@ -18,22 +19,27 @@ function HowItWorks() {
     <Section>
       <Container>
         <Heading>{t('howItWorks.title')}</Heading>
-        <Row className="g-4">
-          {STEPS.map(({ key, icon: Icon }) => (
-            <Col key={key} xs={12} md={4}>
-              <StepCard>
+        <Steps>
+          {STEPS.map(({ key, icon: Icon, guide }) => {
+            const title = t(`howItWorks.steps.${key}.title`)
+            return (
+              <StepCard key={key}>
                 <StepIcon>
                   <Icon />
                 </StepIcon>
-                <StepTitle>{t(`howItWorks.steps.${key}.title`)}</StepTitle>
-                <StepDescription>{t(`howItWorks.steps.${key}.description`)}</StepDescription>
+                <StepTitle>{title}</StepTitle>
+                <StepBody>
+                  <StepDescription>{t(`howItWorks.steps.${key}.description`)}</StepDescription>
+                  {guide && (
+                    <StepLink to={getGuidePath(i18n.language)} aria-label={t('howItWorks.readMoreAria', { title })}>
+                      {t('howItWorks.readMore')}
+                    </StepLink>
+                  )}
+                </StepBody>
               </StepCard>
-            </Col>
-          ))}
-        </Row>
-        <GuideLink as={Link} to={getGuidePath(i18n.language)}>
-          {t('howItWorks.guideLink')}
-        </GuideLink>
+            )
+          })}
+        </Steps>
       </Container>
     </Section>
   )

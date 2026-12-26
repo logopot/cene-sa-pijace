@@ -126,9 +126,14 @@
       "buy": {
         "title": "Kupujte pametno",
         "description": "Pronađite najpovoljniju ponudu pre nego što izađete iz kuće."
+      },
+      "guide": {
+        "title": "Kako čitati cene",
+        "description": "Šta znače najčešća cena, raspon i medijana."
       }
     },
-    "guideLink": "Kako čitati cene"
+    "readMore": "Pročitaj više",
+    "readMoreAria": "Pročitaj više: {{title}}"
   },
   "weekStatus": {
     "stips": "STIPS",

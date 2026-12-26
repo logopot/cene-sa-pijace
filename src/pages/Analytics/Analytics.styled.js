@@ -1,6 +1,6 @@
 import styled from 'styled-components'
 import { PageHeading, SectionHeading } from '../../styles/Headings.styled.js'
-import { Link } from 'react-router-dom'
+import { LinkButton } from '../../styles/Button.styled.js'
 import { SkeletonBlock } from '../../styles/Skeleton.styled.js'
 import { AppIconWrapper } from '../../styles/Card.styled.js'
 
@@ -155,22 +155,6 @@ export const ClassLabel = styled.span`
 `
 
 // "Cena kupusa u svim gradovima": a visible button right under the price.
-export const HubButton = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+export const HubButton = styled(LinkButton)`
   margin: 0 0 ${({ theme }) => theme.spacing.lg};
-  padding: 0 ${({ theme }) => theme.spacing.md};
-  border-radius: ${({ theme }) => theme.radius.md};
-  background: ${({ theme }) => theme.colors.primaryGreen};
-  color: ${({ theme }) => theme.colors.surface};
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  text-decoration: none;
-
-  &:hover,
-  &:focus-visible {
-    background: ${({ theme }) => theme.colors.primaryHover};
-    color: ${({ theme }) => theme.colors.surface};
-    text-decoration: none;
-  }
 `

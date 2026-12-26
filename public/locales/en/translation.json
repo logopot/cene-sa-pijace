@@ -126,9 +126,14 @@
       "buy": {
         "title": "Shop smart",
         "description": "Find the cheapest options before you leave the house."
+      },
+      "guide": {
+        "title": "How to read the prices",
+        "description": "What most common price, range and median mean."
       }
     },
-    "guideLink": "How to read the prices"
+    "readMore": "Read more",
+    "readMoreAria": "Read more: {{title}}"
   },
   "weekStatus": {
     "stips": "STIPS",

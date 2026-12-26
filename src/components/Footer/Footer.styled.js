@@ -1,5 +1,4 @@
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
+import styled from "styled-components";
 
 export const StyledFooter = styled.footer`
   flex-shrink: 0;
@@ -71,42 +70,6 @@ export const NavList = styled.ul`
   display: flex;
   flex-direction: column;
   gap: ${({ theme }) => theme.spacing.xs};
-`;
-
-const linkStyles = css`
-  color: ${({ theme }) => theme.colors.textSecondary};
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
-  border-bottom: 1px solid transparent;
-  padding-bottom: 2px;
-  transition: all 0.2s ease-in-out;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primaryGreen};
-    border-bottom: 1px solid ${({ theme }) => theme.colors.primaryGreen};
-  }
-`;
-
-export const FooterRouteLink = styled(Link)`
-  font-family: ${({ theme }) => theme.font.body};
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.textSecondary};
-  text-decoration: none;
-  border-bottom: 1px solid ${({ theme }) => `${theme.colors.textSecondary}40`};
-  padding-bottom: 2px;
-  cursor: pointer;
-  transition: color 0.2s ease-in-out, border-color 0.2s ease-in-out;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primaryGreen};
-    border-color: ${({ theme }) => theme.colors.primaryGreen};
-  }
-`;
-
-export const FooterExternalLink = styled.a`
-  ${linkStyles}
 `;
 
 export const FooterLogoLink = styled.a`

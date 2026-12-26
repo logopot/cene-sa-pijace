@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from "react-i18next";
 import { Container } from "react-bootstrap";
 import LogopotLogo from "../LogopotLogo/LogopotLogo.jsx";
+import TextLink from "../TextLink/TextLink.jsx";
 import { getDisclaimerPath, getFeedbackPath, getGuidePath } from "../../constants/routeLocales.js";
 import { withFallback } from "../../utils/feedbackText.js";
 import {
@@ -11,7 +12,6 @@ import {
   NavArea,
   NavColumn,
   NavList,
-  FooterRouteLink,
   FooterLogoLink,
   Separator,
   BottomSection,
@@ -53,19 +53,19 @@ function Footer() {
             <NavColumn>
               <NavList>
                 <li>
-                  <FooterRouteLink to={disclaimerPath}>
+                  <TextLink to={disclaimerPath}>
                     {t("footer.disclaimerLink")}
-                  </FooterRouteLink>
+                  </TextLink>
                 </li>
                 <li>
-                  <FooterRouteLink to={getGuidePath(i18n.language)}>
+                  <TextLink to={getGuidePath(i18n.language)}>
                     {t("footer.guideLink")}
-                  </FooterRouteLink>
+                  </TextLink>
                 </li>
                 <li>
-                  <FooterRouteLink to={feedbackPath}>
+                  <TextLink to={feedbackPath}>
                     {withFallback(t, i18n.language, "footer.feedbackLink")}
-                  </FooterRouteLink>
+                  </TextLink>
                 </li>
               </NavList>
             </NavColumn>
