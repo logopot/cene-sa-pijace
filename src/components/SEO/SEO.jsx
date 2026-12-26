@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { SITE_URL, DEFAULT_OG_IMAGE } from '../../constants/seo.js'
+import { dropServerRobots } from '../../utils/serverRobots.js'
 
 // og:locale wants underscore-separated IETF tags (sr_RS, en_US), not the
 // bare i18next language codes this app routes on.
@@ -56,10 +57,11 @@ function SEO({ title, description, image = DEFAULT_OG_IMAGE, url = SITE_URL, jso
     }
   }, [url])
 
-  // The robots tag the edge wrote into the HTML is replaced by this page's own, not doubled.
+  // The robots tag the edge wrote into the HTML is replaced by this page's own, not doubled. Only the server's
+  // tag is removed (utils/serverRobots.js); the page's own belongs to React.
   useEffect(() => {
-    if (noindex && follow) document.querySelectorAll('meta[name="robots"]:not([data-rh])').forEach((tag) => tag.remove())
-  }, [noindex, follow])
+    if (noindex) dropServerRobots()
+  }, [noindex])
 
   return (
     <Helmet>

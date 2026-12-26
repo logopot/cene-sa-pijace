@@ -18,6 +18,7 @@ import MarketCategoryDetails from './pages/MarketCategoryDetails/MarketCategoryD
 import NotFound from './pages/NotFound/NotFound.jsx'
 import { CITY_PATH_PREFIX, HUB_PATH_PREFIX, DISCLAIMER_PATH, GUIDE_PATH, FEEDBACK_PATH, getRouteLanguage } from './constants/routeLocales.js'
 import { rememberRoute } from './utils/lastRoute.js'
+import { dropServerRobots, loadedPath } from './utils/serverRobots.js'
 import { getPageViewTracker } from './utils/pageView.js'
 import { FilterProvider } from './context/FilterContext.jsx'
 import { FreshnessContext } from './context/freshnessContext.js'
@@ -55,6 +56,12 @@ function AppContent({ rows, hubs = NO_HUBS, loading, error, seed, refresh = null
   useLayoutEffect(() => {
     document.documentElement.setAttribute('lang', i18n.language)
   }, [i18n.language])
+
+  // Once another page than the loaded one is shown, the server's robots tag no longer describes it. (A noindex
+  // page's own tag comes from its own SEO, so it is there again when the visitor comes back.)
+  useEffect(() => {
+    if (location.pathname !== loadedPath) dropServerRobots()
+  }, [location.pathname])
 
   // Remember the last page that is not the suggestions form, for the form
   // to send along (see utils/lastRoute.js).
