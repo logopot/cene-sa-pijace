@@ -1,7 +1,7 @@
 import { parseMesto } from './market.js'
 import { getRowTime } from './week.js'
 import { resolveUnit } from './unit.js'
-import { weightClassOf, summarizeMarketOffers } from './offers.js'
+import { weightClassOf, summarizeMarketOffers, pickRow } from './offers.js'
 import { median, marketOf } from './suspiciousPrice.js'
 import { marketKindOf } from './productHub.js'
 import { isFreshRow, lastPriceLabel } from '../data/freshness.js'
@@ -115,14 +115,16 @@ export function computeMarketComparisons(itemRows, { grad, sectionOf, target, ki
       for (const { rows: marketRows } of newestByMarket(rows, (row) => parseMesto(row.Mesto).pijaca).values()) {
         const price = summarizeMarketOffers(marketRows).price
         if (price === null) continue
-        const marketKind = marketKindOf(marketRows[0].Mesto)
+        const shown = pickRow(marketRows) ?? marketRows[0]
+        const marketKind = marketKindOf(shown.Mesto)
         entries.push({
-          pijaca: parseMesto(marketRows[0].Mesto).pijaca,
+          pijaca: parseMesto(shown.Mesto).pijaca,
+          row: shown,
           kind: marketKind,
           price,
           midpoint: isMidpoint(marketRows),
-          stale: reference ? !isFreshRow(marketRows[0], reference) : false,
-          lastDate: lastPriceLabel(marketRows[0]),
+          stale: reference ? !isFreshRow(shown, reference) : false,
+          lastDate: lastPriceLabel(shown),
           lead: marketKind === kind,
         })
       }
@@ -131,6 +133,15 @@ export function computeMarketComparisons(itemRows, { grad, sectionOf, target, ki
     })
     .filter((section) => section.entries.length > 0)
     .sort(bySectionOrder)
+}
+
+// What the product header shows: the sections with a FRESH price, big (`shown`), and the old ones
+// small under them (`older`: "ovčije mleko: 1300 RSD/kg · Poslednja cena: ..."). When no section is
+// fresh, the page says "no current data" and shows all of them as last prices (`noCurrent`).
+export function splitCurrentSections(sections) {
+  const fresh = sections.filter((section) => !section.stale)
+  if (fresh.length === 0) return { shown: sections, older: [], noCurrent: sections.length > 0 }
+  return { shown: fresh, older: sections.filter((section) => section.stale), noCurrent: false }
 }
 
 // The market the page is about, per section: its own newest record, its price
@@ -151,14 +162,21 @@ export function computeCurrentSections(itemRows, { grad, pijaca, sectionOf, targ
     let latest = null
     for (const entry of newestByMarket(rows, () => 'x').values()) latest = entry
     if (!latest) continue
-    const price = summarizeMarketOffers(latest.rows).price
+    const summary = summarizeMarketOffers(latest.rows)
+    const price = summary.price
     if (price === null) continue
-    const first = latest.rows[0]
+    const first = pickRow(latest.rows) ?? latest.rows[0]
+    const counted = summary.offers.find((offer) => offer.counted)
     result.push({
       key,
       unit,
       cls,
+      row: first,
       price,
+      // the prices the source lists when it lists several for this offer (null otherwise)
+      multiple: summary.multiple,
+      // the source's own comment of the row the price comes from, as published
+      comment: String(counted?.picked?.Komentar ?? '').trim(),
       rangeText: isJkpRow(first) ? publishedRangeOf(latest.rows) : '',
       rawUnit: first.JedMere,
       kategorija: first.Kategorija,

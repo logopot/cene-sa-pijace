@@ -97,7 +97,9 @@ export function useProductAnalytics(rows, productSlug, selectedGrad, categoryNam
       sourceLabel: entry.source || getSourceLabel(selectedGrad, selectedPijaca),
     }))
   }, [itemRows, selectedGrad, selectedPijaca, sectionOf, target, reference])
-  const currentKeys = useMemo(() => new Set(currentSections.map((entry) => entry.key)), [currentSections])
+  // Comparisons are only drawn for sections the page's own market has a FRESH price for.
+  const currentKeys = useMemo(() => new Set(currentSections.filter((entry) => !entry.stale).map((entry) => entry.key)), [currentSections])
+  const hasFreshSection = currentKeys.size > 0
 
   // The tabs above the history chart: the product's varieties as the hub groups them
   // (data/productHubs.js: "Kupus" and "Kupus (sve sorte)" are one, "Kupus (mladi)" another;
@@ -122,9 +124,15 @@ export function useProductAnalytics(rows, productSlug, selectedGrad, categoryNam
     : availableVariations.some((entry) => entry.key === defaultVariation)
       ? defaultVariation
       : (availableVariations[0]?.key ?? '')
+  // The unit of the market's own price: a price per piece or bunch never joins a line of kg prices.
+  const ownUnit = (currentSections.find((entry) => !entry.stale) ?? currentSections[0])?.unit ?? ''
   const historyRows = useMemo(
-    () => cityRows.filter((row) => { const section = sectionOf(row); return `${section.group}|${section.variant}` === selectedKey }),
-    [cityRows, sectionOf, selectedKey],
+    () =>
+      cityRows.filter((row) => {
+        const section = sectionOf(row)
+        return `${section.group}|${section.variant}` === selectedKey && (!ownUnit || section.unit === ownUnit)
+      }),
+    [cityRows, sectionOf, selectedKey, ownUnit],
   )
   // The chart's lines (see utils/historySeries.js): the prices of the market this page is
   // about and, next to them, those of the city's wholesale market, each the price of one
@@ -137,23 +145,26 @@ export function useProductAnalytics(rows, productSlug, selectedGrad, categoryNam
   const cityComparisons = useMemo(() => {
     if (!target) return []
     const isFresh = (row) => (reference ? isFreshRow(row, reference) : true)
-    return computeCityComparisons(itemRows, { isFresh, sectionOf, kind, target }).filter((section) => currentKeys.size === 0 || currentKeys.has(section.key))
-  }, [itemRows, sectionOf, kind, target, reference, currentKeys])
+    return computeCityComparisons(itemRows, { isFresh, sectionOf, kind, target }).filter((section) => !hasFreshSection || currentKeys.has(section.key))
+  }, [itemRows, sectionOf, kind, target, reference, currentKeys, hasFreshSection])
 
   // The markets of the selected city, fresh ones in the chart, stale ones listed apart.
   const marketComparisons = useMemo(() => {
     if (!selectedGrad || !target) return []
     return computeMarketComparisons(itemRows, { grad: selectedGrad, sectionOf, target, kind, reference })
-      .filter((section) => currentKeys.size === 0 || currentKeys.has(section.key))
+      .filter((section) => !hasFreshSection || currentKeys.has(section.key))
       .map((section) => ({
         ...section,
         entries: section.entries.filter((entry) => !entry.stale),
         stale: section.entries.filter((entry) => entry.stale),
       }))
-  }, [itemRows, selectedGrad, sectionOf, target, kind, reference, currentKeys])
+      // a section with no fresh price at all is not shown
+      .filter((section) => section.entries.length > 0 || !reference)
+  }, [itemRows, selectedGrad, sectionOf, target, kind, reference, currentKeys, hasFreshSection])
 
   const cityComparison = cityComparisons[0]?.entries ?? []
-  const currentMarket = currentSections[0] ?? null
+  // the header's source line and unit come from the first FRESH section (else the first)
+  const currentMarket = currentSections.find((entry) => !entry.stale) ?? currentSections[0] ?? null
 
   return {
     identity,

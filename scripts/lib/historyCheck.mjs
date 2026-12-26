@@ -1,6 +1,7 @@
 import { parseMesto } from '../../src/utils/market.js'
 import { getRowTime } from '../../src/utils/week.js'
 import { hasPrice } from '../../src/utils/price.js'
+import { breedOf, goodsOf } from '../../src/data/goodsComments.js'
 import { makeSectionOf } from '../../src/utils/comparison.js'
 import { buildHistorySeries } from '../../src/utils/historySeries.js'
 
@@ -21,14 +22,19 @@ function candidates(row) {
   return [row.CenaDom, row.CenaMin, row.CenaMax].filter(hasPrice).slice(0, 1)
 }
 
+// the history as text with every object's keys in sorted order (the order the keys were added in is no difference)
+const canonical = (value) => JSON.stringify(value, (_key, item) => (item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item))
+
 const classKeyOf = (row) => {
   const raw = String(row.Velicina ?? '').trim()
+  const sub = breedOf(row)?.key ?? goodsOf(row)?.key
+  const withSub = (weight) => (sub ? weight + '~' + sub : weight)
   let m = raw.match(/^(\d+)\s*-\s*(\d+)\s*kg$/i)
-  if (m) return `${m[1]}-${m[2]}`
+  if (m) return withSub(m[1] + '-' + m[2])
   m = raw.match(/^>=?\s*(\d+)\s*kg$/i)
-  if (m) return `>${m[1]}`
+  if (m) return withSub('>' + m[1])
   m = raw.match(/^<=?\s*(\d+)\s*kg$/i)
-  return m ? `<${m[1]}` : ''
+  return withSub(m ? '<' + m[1] : '')
 }
 
 // rows: the sheet's priced rows (after the source preference); hubs: the "hubs" list of latest.json.
@@ -48,7 +54,7 @@ export function verifyHistory({ rows, hubs, build = buildHistorySeries }) {
     if (time === null) continue
     const { grad, pijaca } = parseMesto(row.Mesto)
     const section = sectionOf(row)
-    const variety = `${section.group}|${section.variant}`
+    const variety = `${section.group}|${section.variant}|${section.unit}`
     const base = `${grad}|${pijaca}|${time}|${row.Source ? 'JKP' : 'STIPS'}|${variety}`
     add(`${base}|*`, row)
     add(`${base}|${classKeyOf(row)}`, row)
@@ -64,7 +70,11 @@ export function verifyHistory({ rows, hubs, build = buildHistorySeries }) {
   for (const marketKey of markets) {
     const [grad, pijaca, ...rest] = marketKey.split('|')
     const variety = rest.join('|')
-    const { series, history } = build(cities.get(grad).get(variety), grad, pijaca)
+    const cityRows = cities.get(grad).get(variety)
+    const { series, history } = build(cityRows, grad, pijaca)
+    // The same chart whatever the order of the source rows.
+    const flipped = build([...cityRows].reverse(), grad, pijaca)
+    if (canonical(flipped.history) !== canonical(history)) problems.push('history ' + grad + ' / ' + pijaca + ' / ' + variety + ': the chart depends on the order of the source rows')
     for (const line of series) {
       const market = line.role === 'reference' ? 'Kvantaška pijaca' : pijaca
       for (const point of history) {
@@ -72,7 +82,7 @@ export function verifyHistory({ rows, hubs, build = buildHistorySeries }) {
         if (value === null || value === undefined) continue
         checked += 1
         const found = published.get(`${grad}|${market}|${point.time}|${line.kind === 'jkp' ? 'JKP' : 'STIPS'}|${variety}|${line.cls ? line.cls.key : '*'}`) ?? new Set()
-        if (found.size > 1) ambiguous += 1
+        if (point.multi?.[line.key]) ambiguous += 1
         if (!found.has(value)) problems.push(`history ${grad} / ${market} / ${variety} / ${point.weekLabel}: ${value} is not a published price (source: ${[...found].join(', ') || 'no row'})`)
       }
     }

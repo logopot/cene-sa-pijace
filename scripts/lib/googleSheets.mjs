@@ -118,7 +118,8 @@ export async function fetchAllMarketRows() {
 
   const stipsResult = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `${sheetName}!A:R`,
+    // A:Z, not A:R: columns the scraper adds at the END of the tab ("Rasa") are read by their header
+    range: `${sheetName}!A:Z`,
   })
   const stipsRows = parseRows(stipsResult.data.values)
 

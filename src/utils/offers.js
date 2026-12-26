@@ -1,4 +1,5 @@
 import { getAveragePrice as comparablePrice, getDisplayPrice } from './price.js'
+import { breedOf, goodsOf } from '../data/goodsComments.js'
 
 function median(values) {
   if (values.length === 0) return null
@@ -24,8 +25,8 @@ const CLASS_RANGE = /^(\d+)\s*-\s*(\d+)\s*kg$/i
 const CLASS_OVER = /^>=?\s*(\d+)\s*kg$/i
 const CLASS_UNDER = /^<=?\s*(\d+)\s*kg$/i
 
-// { key, sr, en } of a weight class, or null (no class).
-export function weightClassOf(row) {
+// { key, sr, en, from } of a weight class, or null (no class).
+export function weightPart(row) {
   const raw = String(row.Velicina ?? '').trim()
   if (!raw) return null
   let match = raw.match(CLASS_RANGE)
@@ -35,6 +36,20 @@ export function weightClassOf(row) {
   match = raw.match(CLASS_UNDER)
   if (match) return { key: `<${match[1]}`, sr: `do ${match[1]} kg`, en: `up to ${match[1]} kg`, from: 0 }
   return null
+}
+
+// The class of a row: its weight class and what STIPS says the goods are - the breed (HF, SM) or a
+// comment that describes the goods (data/goodsComments.js). Rows of different classes are
+// different offers: never averaged, never merged, each with its own price, chart line and median.
+// { key, sr, en, from, weight } or null. `weight` is false when the class holds no weight at all.
+export function weightClassOf(row) {
+  const weight = weightPart(row)
+  const sub = breedOf(row) ?? goodsOf(row)
+  if (!weight && !sub) return null
+  const key = sub ? `${weight?.key ?? ''}~${sub.key}` : weight.key
+  const sr = [weight?.sr, sub?.sr].filter(Boolean).join(', ')
+  const en = [weight?.en, sub?.en].filter(Boolean).join(', ')
+  return { key, sr, en, from: (weight?.from ?? 0) + (sub?.order ?? 0) / 100, weight: Boolean(weight), sub: Boolean(sub) }
 }
 
 export const weightClassKey = (row) => weightClassOf(row)?.key ?? ''
@@ -73,6 +88,19 @@ export function standardRows(rows) {
 //   offers: [{ origin: 'domestic'|'import', country, price, min, max, counted }]
 //   the market's price: the domestic offer; an import only when there is no domestic one
 // Rows of a packaging other than the standard one are ignored when a standard exists.
+// Several rows of ONE offer (same class, origin, packaging) with different prices that STIPS
+// does not tell apart: the one with the lowest most common price, then the lowest minimum, then
+// the lowest maximum - the same whatever the order of the rows. Never a mean of them.
+const orderValue = (value) => (value === null || value === undefined || value === '' || Number.isNaN(Number(value)) ? Infinity : Number(value))
+export function pickRow(rows) {
+  const priced = rows.filter((row) => comparablePrice(row) !== null)
+  if (priced.length === 0) return null
+  return [...priced].sort((a, b) => comparablePrice(a) - comparablePrice(b) || orderValue(a.CenaMin) - orderValue(b.CenaMin) || orderValue(a.CenaMax) - orderValue(b.CenaMax))[0]
+}
+
+// The distinct prices rows published, lowest first (what the page quotes when a source lists several).
+export const distinctPrices = (rows) => Array.from(new Set(rows.map(comparablePrice).filter((price) => price !== null))).sort((a, b) => a - b)
+
 export function summarizeMarketOffers(rows) {
   const used = standardRows(rows)
   const groups = new Map()
@@ -82,13 +110,15 @@ export function summarizeMarketOffers(rows) {
     groups.get(key).push(row)
   }
   const offers = Array.from(groups.values()).map((group) => {
-    const prices = group.map(comparablePrice).filter((price) => price !== null)
-    const edges = group.map(getDisplayPrice).filter(Boolean).flatMap((price) => (price.type === 'range' ? [price.min, price.max] : [price.value]))
+    const picked = pickRow(group)
+    const edges = [picked].filter(Boolean).map(getDisplayPrice).filter(Boolean).flatMap((price) => (price.type === 'range' ? [price.min, price.max] : [price.value]))
     const origin = originOf(group[0])
     return {
       origin: origin.type,
       country: origin.country,
-      price: median(prices),
+      price: picked ? comparablePrice(picked) : null,
+      picked,
+      multiple: distinctPrices(group).length > 1 ? distinctPrices(group) : null,
       min: edges.length > 0 ? Math.min(...edges) : null,
       max: edges.length > 0 ? Math.max(...edges) : null,
       counted: false,
@@ -100,5 +130,7 @@ export function summarizeMarketOffers(rows) {
   const counted = domestic.length > 0 ? domestic : offers
   for (const offer of counted) offer.counted = true
   const price = median(counted.map((offer) => offer.price).filter((value) => value !== null))
-  return { offers, price }
+  // The prices the source lists for one counted offer when it lists several (null otherwise).
+  const multiple = counted.find((offer) => offer.multiple)?.multiple ?? null
+  return { offers, price, multiple }
 }
