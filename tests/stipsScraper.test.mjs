@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parsePriceTable } from '../scripts/stips-scraper/src/stipsClient.js'
-import { planUpsert, HEADER, columnLetter } from '../scripts/stips-scraper/src/upsertPlan.js'
+import { planUpsert, planRasaBackfill, HEADER, columnLetter } from '../scripts/stips-scraper/src/upsertPlan.js'
 
 const table = (headers, rows) =>
   `<table><thead><tr>${headers.map((h) => `<td${/^Cena/.test(h) ? ' colspan="3"' : ''}>${h}</td>`).join('')}</tr></thead><tbody>${rows
@@ -47,17 +47,45 @@ test('B2: "Rasa" is the LAST column; the existing ones keep their places', () =>
   assert.equal(columnLetter(19), 'S')
 })
 
-test('B5: an old row without a breed is filled in place, never duplicated; the second breed is appended', () => {
-  const columns = HEADER.slice(0, 18) // the sheet before "Rasa"
-  const old = (extra) => columns.map((c) => ({ Godina: 2026, Nedelja: 3290, Kategorija: 'Meso', Mesto: 'Sombor-stočna pijaca', Proizvod: 'Bikovi', Velicina: '>500kg', Pakovanje: '', Poreklo: '', CenaDom: 430, ...extra })[c] ?? '')
-  const scraped = (Rasa, CenaDom) => ({ Godina: 2026, Nedelja: 3290, Kategorija: 'Meso', Mesto: 'Sombor-stočna pijaca', Proizvod: 'Bikovi', Velicina: '>500kg', Pakovanje: '', Poreklo: '', CenaDom, Rasa })
-  const { updates, appends } = planUpsert([...columns, 'Rasa'], [old({})], [scraped('HF', 400), scraped('SM', 430)])
-  assert.equal(updates.length, 1)
-  assert.equal(updates[0].rowNumber, 2)
-  assert.equal(appends.length, 1)
-  // running it again: both are now exact matches, nothing is appended
-  const after = [updates[0].values, appends[0]]
-  const again = planUpsert([...columns, 'Rasa'], after, [scraped('SM', 430), scraped('HF', 400)])
-  assert.equal(again.appends.length, 0)
-  assert.equal(again.updates.length, 2)
+test('4c: old rows are matched to the breed by their prices - HF 400 and SM 430', () => {
+  const old = (rowNumber, price) => ({ rowNumber, record: { Godina: 2026, Nedelja: 3290, Kategorija: 'Meso', Mesto: 'Sombor-stočna pijaca', Proizvod: 'Bikovi', Velicina: '>500kg', Pakovanje: '', Poreklo: '', CenaMin: price, CenaMax: price, CenaDom: price } })
+  const scraped = (Rasa, price) => ({ Godina: 2026, Nedelja: 3290, Kategorija: 'Meso', Mesto: 'Sombor-stočna pijaca', Proizvod: 'Bikovi', Velicina: '>500kg', Pakovanje: '', Poreklo: '', CenaMin: price, CenaMax: price, CenaDom: price, Rasa })
+  const both = planRasaBackfill([old(10, '430'), old(11, '400')], [scraped('HF', 400), scraped('SM', 430)])
+  assert.deepEqual(both.fill, [{ rowNumber: 10, rasa: 'SM' }, { rowNumber: 11, rasa: 'HF' }])
+  assert.equal(both.skipped.length, 0)
+  // one old row, two breeds: only the one with the same prices
+  assert.deepEqual(planRasaBackfill([old(10, '430')], [scraped('HF', 400), scraped('SM', 430)]).fill, [{ rowNumber: 10, rasa: 'SM' }])
+})
+
+test('4c: never a guess - different prices, same prices for two breeds, or two old rows for one scraped row are skipped', () => {
+  const base = { Godina: 2026, Nedelja: 3290, Kategorija: 'Meso', Mesto: 'M', Proizvod: 'Bikovi', Velicina: '>500kg', Pakovanje: '', Poreklo: '' }
+  const old = (rowNumber, price) => ({ rowNumber, record: { ...base, CenaMin: price, CenaMax: price, CenaDom: price } })
+  const scraped = (Rasa, price) => ({ ...base, CenaMin: price, CenaMax: price, CenaDom: price, Rasa })
+  const changed = planRasaBackfill([old(10, '999')], [scraped('HF', 400)])
+  assert.equal(changed.fill.length, 0)
+  assert.match(changed.skipped[0].reason, /no scraped row has the prices/)
+  const tie = planRasaBackfill([old(10, '400')], [scraped('HF', 400), scraped('SM', 400)])
+  assert.equal(tie.fill.length, 0)
+  assert.match(tie.skipped[0].reason, /several breeds/)
+  const two = planRasaBackfill([old(10, '400'), old(11, '400')], [scraped('HF', 400)])
+  assert.equal(two.fill.length, 0)
+  assert.equal(two.skipped.length, 2)
+  const none = planRasaBackfill([old(10, '400')], [])
+  assert.match(none.skipped[0].reason, /no row/)
+  // the same breed twice with the same prices is no doubt
+  assert.deepEqual(planRasaBackfill([old(10, '400')], [scraped('HF', 400), scraped('HF', 400)]).fill, [{ rowNumber: 10, rasa: 'HF' }])
+})
+
+test('4c: the weekly upsert never appends a duplicate of an old row without a breed - it blocks and reports', () => {
+  const columns = HEADER
+  const oldRow = columns.map((column) => ({ Godina: 2026, Nedelja: 3290, Kategorija: 'Meso', Mesto: 'M', Proizvod: 'Bikovi', Velicina: '>500kg', Pakovanje: '', Poreklo: '', CenaDom: 430 })[column] ?? '')
+  const scraped = { Godina: 2026, Nedelja: 3290, Kategorija: 'Meso', Mesto: 'M', Proizvod: 'Bikovi', Velicina: '>500kg', Pakovanje: '', Poreklo: '', CenaDom: 430, Rasa: 'SM' }
+  const plan = planUpsert(columns, [oldRow], [scraped])
+  assert.equal(plan.appends.length, 0)
+  assert.equal(plan.updates.length, 0)
+  assert.equal(plan.blocked.length, 1)
+  // a new week (nothing old) is appended as usual; a row that already has its breed is updated in place
+  assert.equal(planUpsert(columns, [], [scraped]).appends.length, 1)
+  const withBreed = columns.map((column) => ({ ...scraped })[column] ?? '')
+  assert.equal(planUpsert(columns, [withBreed], [scraped]).updates.length, 1)
 })

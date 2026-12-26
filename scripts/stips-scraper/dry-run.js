@@ -31,7 +31,7 @@ console.log(`DRY RUN (nothing is written): ${category.name} / ${market.name} / $
 const products = await fetchPriceTable({ kategorijaId: category.id, godina: year, nedeljaId: week.id, mestoId: market.id })
 for (const product of products) {
   console.log(
-    [product.proizvod, product.velicina || '-', `Rasa=${product.rasa || '-'}`, `min ${product.cenaMin}`, `max ${product.cenaMax}`, `dom ${product.cenaDom}`, `Komentar=${product.komentar || '-'}`].join(' | '),
+    [product.proizvod, product.velicina || '-', `Rasa=${product.rasa || '-'}`, `min ${product.cenaMin}`, `max ${product.cenaMax}`, `dom ${product.cenaDom}`, `unit=${product.jedMere || '-'}`, `Komentar=${product.komentar || '-'}`].join(' | '),
   )
 }
 console.log(`${products.length} rows`)

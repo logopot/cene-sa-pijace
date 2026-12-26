@@ -66,7 +66,11 @@ export async function upsertRows(rows) {
     spreadsheetId,
     range: `${sheetName}!A2:${last}`,
   })
-  const { updates, appends } = planUpsert(columns, data.values || [], rows)
+  const { updates, appends, blocked } = planUpsert(columns, data.values || [], rows)
+  if (blocked.length > 0) {
+    console.warn(`WARNING: ${blocked.length} rows were NOT written: ${blocked[0].reason}`)
+    process.exitCode = 1
+  }
 
   if (updates.length > 0) {
     await sheets.spreadsheets.values.batchUpdate({
@@ -87,5 +91,52 @@ export async function upsertRows(rows) {
     })
   }
 
-  return { updated: updates.length, appended: appends.length }
+  return { updated: updates.length, appended: appends.length, blocked: blocked.length }
+}
+
+// ---- the breed backfill (backfill-rasa.js) ----------------------------------------------------
+
+function sheetConfig() {
+  const spreadsheetId = process.env.GOOGLE_SHEETS_SPREADSHEET_ID
+  const sheetName = process.env.GOOGLE_SHEETS_SHEET_NAME || 'Prices'
+  if (!spreadsheetId) throw new Error('GOOGLE_SHEETS_SPREADSHEET_ID is not set')
+  return { spreadsheetId, sheetName }
+}
+
+// READ ONLY: the sheet's header and rows.
+export async function readSheet() {
+  const { spreadsheetId, sheetName } = sheetConfig()
+  const sheets = await getSheetsClient()
+  const { data } = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${sheetName}!A:Z` })
+  const [columns = [], ...rows] = data.values || []
+  return { columns, rows }
+}
+
+// A copy of the tab must exist before anything is written into the sheet: a tab whose name holds
+// the live tab's name and the word "copy" / "kopija" / "backup", with as many rows as the live one.
+// Returns the copy's title, or throws.
+export async function assertBackupExists() {
+  const { spreadsheetId, sheetName } = sheetConfig()
+  const sheets = await getSheetsClient()
+  const { data } = await sheets.spreadsheets.get({ spreadsheetId })
+  const titles = data.sheets.map((sheet) => sheet.properties.title)
+  const copies = titles.filter((title) => title !== sheetName && title.toLowerCase().includes(sheetName.toLowerCase()) && /copy|kopija|backup/i.test(title))
+  if (copies.length === 0) throw new Error(`No copy of the tab "${sheetName}" found (a tab named like "Copy of ${sheetName}"). Make one first - nothing was written.`)
+  const count = async (title) => ((await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${title}'!A:A` })).data.values || []).length
+  const live = await count(sheetName)
+  for (const title of copies) if ((await count(title)) === live) return title
+  throw new Error(`The copy of "${sheetName}" (${copies.join(', ')}) does not have the same number of rows as the live tab (${live}) - make a fresh copy. Nothing was written.`)
+}
+
+// WRITES: only the Rasa cell of the given rows (and the "Rasa" header cell if it is missing).
+export async function writeRasaCells(fill) {
+  const { spreadsheetId, sheetName } = sheetConfig()
+  const sheets = await getSheetsClient()
+  const columns = await ensureHeader(sheets, spreadsheetId, sheetName)
+  const letter = columnLetter(columns.indexOf('Rasa') + 1)
+  const data = fill.map(({ rowNumber, rasa }) => ({ range: `${sheetName}!${letter}${rowNumber}`, values: [[rasa]] }))
+  for (let i = 0; i < data.length; i += 500) {
+    await sheets.spreadsheets.values.batchUpdate({ spreadsheetId, requestBody: { valueInputOption: 'RAW', data: data.slice(i, i + 500) } })
+  }
+  return data.length
 }
