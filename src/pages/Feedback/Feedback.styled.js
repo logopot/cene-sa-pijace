@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { PageHeading } from '../../styles/Headings.styled.js'
 import { AppIconWrapper } from '../../styles/Card.styled.js'
 
 export const Page = styled.div`
@@ -19,12 +20,7 @@ export const IconWrap = styled(AppIconWrapper)`
   color: ${({ theme }) => theme.colors.primaryGreen};
 `
 
-export const Title = styled.h1`
-  font-size: 1.6rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  margin: 0;
-  color: ${({ theme }) => theme.colors.textDark};
-`
+export const Title = PageHeading
 
 export const Form = styled.form`
   display: flex;
@@ -57,7 +53,7 @@ const controlStyles = `
   width: 100%;
   min-height: 48px;
   padding: 0.65rem 0.85rem;
-  font-size: 1rem;
+  font-size: ${({ theme }) => theme.font.size.md};
   line-height: 1.4;
 `
 
@@ -98,19 +94,19 @@ export const FieldMeta = styled.div`
 `
 
 export const Hint = styled.span`
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   color: ${({ theme }) => theme.colors.textMuted};
 `
 
 export const Counter = styled.span`
   margin-left: auto;
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   color: ${({ $over, theme }) => ($over ? theme.colors.danger : theme.colors.textMuted)};
 `
 
 export const FieldError = styled.p`
   margin: 0;
-  font-size: 0.9rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   color: ${({ theme }) => theme.colors.danger};
 `
 
@@ -143,7 +139,7 @@ export const WidgetArea = styled.div`
 
 export const VerifyNote = styled.p`
   margin: 0;
-  font-size: 0.9rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   color: ${({ theme }) => theme.colors.textMuted};
 `
 
@@ -155,7 +151,7 @@ export const RetryButton = styled.button`
   border-radius: ${({ theme }) => theme.radius.md};
   background: ${({ theme }) => theme.colors.surface};
   color: ${({ theme }) => theme.colors.textDark};
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   font-weight: ${({ theme }) => theme.font.weight.semibold};
   cursor: pointer;
 
@@ -182,8 +178,8 @@ export const SubmitButton = styled.button`
   border: none;
   border-radius: ${({ theme }) => theme.radius.md};
   background: ${({ theme }) => theme.colors.primaryGreen};
-  color: #fff;
-  font-size: 1rem;
+  color: ${({ theme }) => theme.colors.surface};
+  font-size: ${({ theme }) => theme.font.size.md};
   font-weight: ${({ theme }) => theme.font.weight.semibold};
   cursor: pointer;
   transition: background 0.2s ease-in-out;
@@ -217,7 +213,7 @@ export const Success = styled.div`
 
 export const SuccessTitle = styled.h2`
   margin: 0 0 ${({ theme }) => theme.spacing.xs};
-  font-size: 1.3rem;
+  font-size: ${({ theme }) => theme.font.size.xl};
   font-weight: ${({ theme }) => theme.font.weight.bold};
   color: ${({ theme }) => theme.colors.primaryGreen};
 `
@@ -237,7 +233,7 @@ export const Notes = styled.div`
 
 export const Note = styled.p`
   margin: 0;
-  font-size: 0.9rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.textMuted};
 `

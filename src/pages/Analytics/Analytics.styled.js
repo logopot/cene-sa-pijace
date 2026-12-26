@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { PageHeading, SectionHeading } from '../../styles/Headings.styled.js'
 import { Link } from 'react-router-dom'
 import { SkeletonBlock } from '../../styles/Skeleton.styled.js'
 import { AppIconWrapper } from '../../styles/Card.styled.js'
@@ -43,24 +44,15 @@ export const IconWrap = styled(AppIconWrapper)`
 // Title keeps close to its original size on mobile (the left column isn't
 // the one squeezing the row - see PriceValue/SourceLabel below, which give
 // up the space instead) so product names stay easily readable.
-export const ProductTitle = styled.h1`
-  font-size: 1.125rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  margin: 0;
-  color: ${({ theme }) => theme.colors.textDark};
-
-  @media (min-width: 768px) {
-    font-size: 1.6rem;
-  }
-`
+export const ProductTitle = PageHeading
 
 export const MarketSubtitle = styled.p`
-  font-size: 0.75rem;
+  font-size: ${({ theme }) => theme.font.size.xs};
   color: ${({ theme }) => theme.colors.textMuted};
   margin: 0.15rem 0 0;
 
   @media (min-width: 768px) {
-    font-size: 0.95rem;
+    font-size: ${({ theme }) => theme.font.size.body};
   }
 `
 
@@ -82,13 +74,13 @@ export const PriceBlock = styled.div`
 // columns balance in one row instead of the price visually outweighing the
 // title it's attached to.
 export const PriceValue = styled.span`
-  font-size: 0.875rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   font-weight: ${({ theme }) => theme.font.weight.bold};
   color: ${({ theme }) => theme.colors.textDark};
   white-space: nowrap;
 
   @media (min-width: 768px) {
-    font-size: 1.4rem;
+    font-size: ${({ theme }) => theme.font.size.h2};
   }
 `
 
@@ -101,20 +93,20 @@ export const PriceValue = styled.span`
 // text colour at full contrast, no reduced opacity), the price stays visible below.
 export const StaleNote = styled.p`
   margin: 0 0 ${({ theme }) => theme.spacing.xs};
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   line-height: 1.4;
   color: ${({ theme }) => theme.colors.textSecondary};
   text-align: right;
 `
 
 export const SourceLabel = styled.span`
-  font-size: 0.625rem;
+  font-size: ${({ theme }) => theme.font.size.xxs};
   font-weight: ${({ theme }) => theme.font.weight.regular};
   color: ${({ theme }) => theme.colors.textMuted};
   text-align: right;
 
   @media (min-width: 768px) {
-    font-size: 0.95rem;
+    font-size: ${({ theme }) => theme.font.size.body};
   }
 `
 
@@ -122,27 +114,45 @@ export const Section = styled.section`
   margin-bottom: 2.5rem;
 `
 
-export const SectionTitle = styled.h2`
-  font-size: 1.1rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 1rem;
-`
+export const SectionTitle = SectionHeading
 
 export const ChartSkeleton = styled(SkeletonBlock)`
   height: 320px;
 `
 
-// The link to the product's "price in all cities" page.
-export const HubLink = styled(Link)`
-  display: inline-block;
+// One price of the header (one weight class); right-aligned like the block.
+export const PriceItem = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+`
+
+export const ClassLabel = styled.span`
+  font-size: ${({ theme }) => theme.font.size.xs};
+  color: ${({ theme }) => theme.colors.textMuted};
+
+  @media (min-width: 768px) {
+    font-size: ${({ theme }) => theme.font.size.body};
+  }
+`
+
+// "Cena kupusa u svim gradovima": a visible button right under the price.
+export const HubButton = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 ${({ theme }) => theme.spacing.lg};
+  padding: 0 ${({ theme }) => theme.spacing.md};
+  border-radius: ${({ theme }) => theme.radius.md};
+  background: ${({ theme }) => theme.colors.primaryGreen};
+  color: ${({ theme }) => theme.colors.surface};
   font-weight: ${({ theme }) => theme.font.weight.bold};
-  color: ${({ theme }) => theme.colors.primaryGreen};
   text-decoration: none;
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primaryHover};
-    text-decoration: underline;
+    background: ${({ theme }) => theme.colors.primaryHover};
+    color: ${({ theme }) => theme.colors.surface};
+    text-decoration: none;
   }
 `

@@ -127,7 +127,8 @@
         "title": "Shop smart",
         "description": "Find the cheapest options before you leave the house."
       }
-    }
+    },
+    "guideLink": "How to read the prices"
   },
   "weekStatus": {
     "stips": "STIPS",
@@ -212,7 +213,25 @@
     "lastPriceOn": "Last price: {{date}}",
     "historyReferenceNote": "The green line shows the wholesale market price for comparison.",
     "rangeSourceLabel": "Range · {{source}}",
-    "midpointLabel": "Range midpoint"
+    "midpointLabel": "Range midpoint",
+    "medianCount_one": "median, {{count}} market",
+    "medianCount_few": "median, {{count}} markets",
+    "medianCount_other": "median, {{count}} markets",
+    "wholesaleTag": "wholesale",
+    "comparisonTitleKind": "City comparison – {{kind}}",
+    "kinds": {
+      "green": "green markets",
+      "market": "markets",
+      "wholesale": "wholesale markets",
+      "retail": "retail",
+      "livestock": "livestock markets",
+      "procurement": "purchasing points",
+      "farm": "farms",
+      "dairy": "dairies",
+      "silo": "silos",
+      "other": "other places"
+    },
+    "variationRest": "Variety not specified"
   },
   "loadFailure": {
     "message": "The page could not be loaded. Please refresh.",
@@ -321,7 +340,26 @@
     "methodStips": "The median is calculated by Cene sa pijace from the most common prices published by STIPS.",
     "methodJkp": "The median is calculated by Cene sa pijace from the midpoint of the range published by JKP Beogradske pijace.",
     "methodBoth": "The median is calculated by Cene sa pijace from the most common prices published by STIPS and the midpoint of the range published by JKP Beogradske pijace.",
-    "sourceMidpoint": "{{source}} (range midpoint)"
+    "sourceMidpoint": "{{source}} (range midpoint)",
+    "search": {
+      "label": "Find a product",
+      "placeholder": "For example: cabbage, hazelnut, pigs",
+      "empty": "No products match that search."
+    },
+    "indexMedian": "median: {{price}}",
+    "indexMedianRange": "medians: {{range}}",
+    "showAllPlaces": "Show all places ({{count}})",
+    "showFewer": "Show fewer",
+    "showOlder": "Show older prices ({{count}})",
+    "hideOlder": "Hide older prices",
+    "sectionNav": "Sections on this page",
+    "leadFew": "{{subject}}: {{price}} ({{places}}).",
+    "places_one": "{{count}} market",
+    "places_few": "{{count}} markets",
+    "places_other": "{{count}} markets",
+    "indexFew": "{{price}} ({{places}})",
+    "introTitleFew": "{{subject}}: prices by weight class",
+    "leadRangeFew": "{{subject}}: prices by variety from {{min}} to {{max}}, number of varieties: {{varieties}}, number of markets: {{count}}."
   },
   "footer": {
     "tagline": "An independent market portal giving you a fast, clear view of agricultural price trends at green markets across Serbia.",
@@ -331,7 +369,8 @@
     "credit": "Design & development <portfolioLink></portfolioLink>",
     "nav": {
       "aboutHeading": "About the project"
-    }
+    },
+    "guideLink": "How to read the prices"
   },
   "disclaimer": {
     "title": "Disclaimer",
@@ -525,6 +564,64 @@
       "Stočno brašno": "Feed meal",
       "Suncokret (zrno)": "Sunflower (seed)",
       "Suncokretova sačma (33% proteina)": "Sunflower meal (33% protein)"
+    }
+  },
+  "cityDetails": {
+    "productCount_one": "{{count}} product",
+    "productCount_few": "{{count}} products",
+    "productCount_other": "{{count}} products",
+    "lastData": "Latest data: {{date}}",
+    "noCurrentData": "No current data",
+    "lastDataOld": "Last data: {{date}}"
+  },
+  "guide": {
+    "title": "How to read the prices",
+    "seoDescription": "Where the prices come from, what the most common price, the range and the median mean, and how fresh the prices are.",
+    "intro": "A short explanation of the prices you see on this site.",
+    "sections": {
+      "source": {
+        "title": "Where do the prices come from?",
+        "body": "We take them from the websites of STIPS and JKP Beogradske pijace. We sell nothing and we do not set the prices."
+      },
+      "common": {
+        "title": "Most common price",
+        "body": "The most common price is the price STIPS lists as the most frequent at that market that week."
+      },
+      "range": {
+        "title": "Range",
+        "body": "The range (e.g. 100–150 RSD/kg) runs from the lowest to the highest recorded price.",
+        "more": "JKP Beogradske pijace publishes only a range."
+      },
+      "median": {
+        "title": "Median",
+        "body": "The median is the price in the middle when all markets are lined up from the cheapest to the most expensive.",
+        "more": "We calculate it, so you can quickly see whether a market is expensive or good value. For JKP we use the middle of the range."
+      },
+      "drop": {
+        "title": "Price drop",
+        "body": "A price drop shows how much lower the price is than the week before. For JKP we calculate it from the middle of the range, because they do not publish the most common price."
+      },
+      "kinds": {
+        "title": "Green market and wholesale market",
+        "body": "At a green market you buy retail, at the wholesale market (Kvantaš) mostly wholesale, so it is usually cheaper there."
+      },
+      "fresh": {
+        "title": "How fresh are the prices?",
+        "body": "We take the data once a week. The price comes with the date or week of the measurement. If it says “Last price”, there is no newer data."
+      },
+      "why": {
+        "title": "Why is the price at the market different?",
+        "body": "Prices change during the day and depend on quality, quantity and the seller. These prices are a guide, not an offer."
+      }
+    }
+  },
+  "termHelp": {
+    "open": "What does “{{term}}” mean?",
+    "more": "How to read the prices",
+    "terms": {
+      "common": "Most common price",
+      "range": "Range",
+      "median": "Median"
     }
   }
 }

@@ -6,6 +6,10 @@ export function getCategoryIcon(kategorijaName) {
   return CATEGORIES.find((category) => category.name === kategorijaName)?.icon ?? LuShoppingBasket
 }
 
+export function getCategoryIconBySlug(slug) {
+  return CATEGORIES.find((category) => category.slug === slug)?.icon ?? LuShoppingBasket
+}
+
 // Keys theme.gradients (see src/styles/theme.js) for the ProductCard image
 // header - falls back to 'default' for any category without a dedicated tone.
 // This is the stable, language-independent identifier (also the i18n

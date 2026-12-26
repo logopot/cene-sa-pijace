@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { Col, Container, Row } from 'react-bootstrap'
 import { LuChartLine, LuSearch, LuWallet } from 'react-icons/lu'
-import { Section, Heading, StepCard, StepIcon, StepTitle, StepDescription } from './HowItWorks.styled.js'
+import { getGuidePath } from '../../constants/routeLocales.js'
+import { Section, Heading, StepCard, StepIcon, StepTitle, StepDescription, GuideLink } from './HowItWorks.styled.js'
 
 const STEPS = [
   { key: 'search', icon: LuSearch },
@@ -10,7 +12,7 @@ const STEPS = [
 ]
 
 function HowItWorks() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   return (
     <Section>
@@ -29,6 +31,9 @@ function HowItWorks() {
             </Col>
           ))}
         </Row>
+        <GuideLink as={Link} to={getGuidePath(i18n.language)}>
+          {t('howItWorks.guideLink')}
+        </GuideLink>
       </Container>
     </Section>
   )

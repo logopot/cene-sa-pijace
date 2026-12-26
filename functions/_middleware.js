@@ -58,6 +58,17 @@ const DISCLAIMER = {
   },
 }
 
+const GUIDE = {
+  sr: {
+    title: 'Kako čitati cene | Cene sa pijace',
+    description: 'Odakle su cene, šta su najčešća cena, raspon i medijana i koliko su cene sveže.',
+  },
+  en: {
+    title: 'How to read the prices | Cene sa pijace',
+    description: 'Where the prices come from, what the most common price, the range and the median mean, and how fresh the prices are.',
+  },
+}
+
 // City, market and category pages get a title built from their own names,
 // mirroring the seo.* templates in the locale files. Product pages and the
 // Serbian pages of Kvantaška pijaca are built from the manifest entry's own
@@ -151,6 +162,9 @@ function resolveMeta(pathname) {
       const copy = DISCLAIMER[entry.lang] ?? DISCLAIMER.sr
       return { ...copy, lang: entry.lang, image: `${SITE_URL}/og-fallback.png`, url }
     }
+
+    case 'guide':
+      return { ...(GUIDE[entry.lang] ?? GUIDE.sr), lang: entry.lang, image: `${SITE_URL}/og-fallback.png`, url }
 
     case 'feedback':
       return { ...(FEEDBACK[entry.lang] ?? FEEDBACK.sr), lang: entry.lang, image: `${SITE_URL}/og-fallback.png`, url }

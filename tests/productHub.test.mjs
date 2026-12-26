@@ -231,7 +231,7 @@ test('A1/A2: Tovljenici - two classes are two sections, never averaged (Kragujev
   assert.match(copy.description, /80–120 kg 245, preko 120 kg 193 RSD\/kg/)
   const view = buildHubView({ lang: 'sr', hub: config('tovljenici'), model, tr: (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key), dv: (_, raw) => raw })
   assert.deepEqual(view.introTable.headers.slice(1), ['80–120 kg', 'preko 120 kg'])
-  assert.deepEqual(view.introTable.rows, [{ label: 'productHub.introTable.all', cells: ['245 RSD/kg', '193 RSD/kg'] }])
+  assert.deepEqual(view.introTable.rows, [{ label: 'productHub.introTable.all', cells: ['245\u00A0RSD/kg', '193\u00A0RSD/kg'] }])
   assert.equal(view.sections.length, 2)
   assert.equal(model.history.series.length, 2)
 })
@@ -331,6 +331,6 @@ test('A7/A8: whole dinars; the first day of the oldest week', () => {
   assert.equal(model.sections[0].dateFrom, '2026-12-07') // week 50 starts Monday 07.12., ends 13.12.
   assert.equal(model.sections[0].dateTo, '2026-12-20')
   const view = buildHubView({ lang: 'sr', hub: hub(), model, tr: (key, vars) => (vars ? JSON.stringify(vars) : key), dv: (_, raw) => raw })
-  assert.match(view.sections[0].paragraph, /"median":"51 RSD\/kg"/)
+  assert.match(view.sections[0].paragraph, /"median":"51\u00A0RSD\/kg"/)
   assert.match(view.sections[0].paragraph, /"from":"07\.12\.2026"/)
 })

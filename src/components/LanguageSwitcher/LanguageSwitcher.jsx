@@ -55,6 +55,7 @@ function LanguageSwitcher({ rows }) {
         <LangTextButton
           type="button"
           $isActive={i18n.resolvedLanguage === 'sr'}
+          aria-pressed={i18n.resolvedLanguage === 'sr'}
           disabled={isRedirecting}
           onClick={() => switchLanguage('sr')}
         >
@@ -64,6 +65,7 @@ function LanguageSwitcher({ rows }) {
         <LangTextButton
           type="button"
           $isActive={i18n.resolvedLanguage === 'en'}
+          aria-pressed={i18n.resolvedLanguage === 'en'}
           disabled={isRedirecting}
           onClick={() => switchLanguage('en')}
         >

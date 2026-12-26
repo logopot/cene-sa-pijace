@@ -72,6 +72,19 @@ export const theme = {
     // doesn't shift the layout.
     heading: "'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     body: "'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    // Font sizes: every text size of the inner pages is one of these.
+    size: {
+      xxs: "0.7rem",
+      xs: "0.75rem",
+      sm: "0.85rem",
+      body: "0.95rem",
+      md: "1rem",
+      lg: "1.125rem",
+      xl: "1.25rem",
+      h2: "1.375rem",
+      h1: "1.6rem",
+      display: "2rem",
+    },
     weight: {
       regular: 400,
       medium: 500,

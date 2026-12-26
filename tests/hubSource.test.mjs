@@ -91,12 +91,12 @@ test('4: Tovljenici - per class the livestock markets and the purchasing points 
   assert.equal(view.introTitle, 'Tovljenici: medijana po težinskim klasama')
   assert.deepEqual(view.introTable.headers, ['Tip mesta', '80–120 kg', 'preko 120 kg'])
   assert.deepEqual(view.introTable.rows, [
-    { label: 'Stočne pijace', cells: ['243 RSD/kg', '203 RSD/kg'] },
-    { label: 'Otkupna mesta', cells: ['213 RSD/kg', '183 RSD/kg'] },
+    { label: 'Stočne pijace', cells: ['243\u00A0RSD/kg', '203\u00A0RSD/kg'] },
+    { label: 'Otkupna mesta', cells: ['213\u00A0RSD/kg', '183\u00A0RSD/kg'] },
   ])
   assert.match(view.introFooter, /^Broj mesta: stočne pijace 4, otkupna mesta 4. Podaci od .* Izvor: STIPS.$/)
   assert.match(copy.description, /^Tovljenici, stočne pijace: 80–120 kg 243, preko 120 kg 203/)
-  for (const section of view.sections) assert.match(section.paragraph, /Stočne pijace: medijana 24\d RSD\/kg|Stočne pijace: medijana 20\d RSD\/kg/)
+  for (const section of view.sections) assert.match(section.paragraph, /Stočne pijace: medijana 24\d\u00A0RSD\/kg|Stočne pijace: medijana 20\d\u00A0RSD\/kg/)
 })
 
 test('6c/6d: "najčešća cena" is only the published CenaDom; our figure is a median; the method sentence names only the sources used', () => {

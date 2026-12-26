@@ -127,7 +127,8 @@
         "title": "Kupujte pametno",
         "description": "Pronađite najpovoljniju ponudu pre nego što izađete iz kuće."
       }
-    }
+    },
+    "guideLink": "Kako čitati cene"
   },
   "weekStatus": {
     "stips": "STIPS",
@@ -212,7 +213,25 @@
     "lastPriceOn": "Poslednja cena: {{date}}",
     "historyReferenceNote": "Zelena linija je cena na veletržnici i služi za poređenje.",
     "rangeSourceLabel": "Raspon · {{source}}",
-    "midpointLabel": "Sredina raspona"
+    "midpointLabel": "Sredina raspona",
+    "medianCount_one": "medijana, {{count}} pijaca",
+    "medianCount_few": "medijana, {{count}} pijace",
+    "medianCount_other": "medijana, {{count}} pijaca",
+    "wholesaleTag": "veleprodaja",
+    "comparisonTitleKind": "Poređenje po gradovima – {{kind}}",
+    "kinds": {
+      "green": "zelene pijace",
+      "market": "pijace",
+      "wholesale": "kvantaške pijace",
+      "retail": "maloprodaja",
+      "livestock": "stočne pijace",
+      "procurement": "otkupna mesta",
+      "farm": "gazdinstva",
+      "dairy": "mlekare",
+      "silo": "silosi",
+      "other": "ostala mesta"
+    },
+    "variationRest": "Bez navedene sorte"
   },
   "loadFailure": {
     "message": "Stranica nije mogla da se učita. Osvežite stranicu.",
@@ -321,7 +340,26 @@
     "methodStips": "Medijanu računa Cene sa pijace na osnovu najčešćih cena koje objavljuje STIPS.",
     "methodJkp": "Medijanu računa Cene sa pijace na osnovu sredine raspona koji objavljuje JKP Beogradske pijace.",
     "methodBoth": "Medijanu računa Cene sa pijace na osnovu najčešćih cena koje objavljuje STIPS i sredine raspona koji objavljuje JKP Beogradske pijace.",
-    "sourceMidpoint": "{{source}} (sredina raspona)"
+    "sourceMidpoint": "{{source}} (sredina raspona)",
+    "search": {
+      "label": "Pronađi proizvod",
+      "placeholder": "Na primer: kupus, lesnik, svinje",
+      "empty": "Nema proizvoda za taj upit."
+    },
+    "indexMedian": "medijana: {{price}}",
+    "indexMedianRange": "medijane: {{range}}",
+    "showAllPlaces": "Prikaži sva mesta ({{count}})",
+    "showFewer": "Prikaži manje",
+    "showOlder": "Prikaži starije cene ({{count}})",
+    "hideOlder": "Sakrij starije cene",
+    "sectionNav": "Odeljci na stranici",
+    "leadFew": "{{subject}}: {{price}} ({{places}}).",
+    "places_one": "{{count}} mesto",
+    "places_few": "{{count}} mesta",
+    "places_other": "{{count}} mesta",
+    "indexFew": "{{price}} ({{places}})",
+    "introTitleFew": "{{subject}}: cene po težinskim klasama",
+    "leadRangeFew": "{{subject}}: cene po sortama od {{min}} do {{max}}, broj sorti: {{varieties}}, broj mesta: {{count}}."
   },
   "footer": {
     "tagline": "Nezavisni pijačni portal koji omogućava brz i jasan uvid u kretanje cena poljoprivrednih proizvoda na pijacama širom Srbije.",
@@ -331,7 +369,8 @@
     "credit": "Dizajn i razvoj <portfolioLink></portfolioLink>",
     "nav": {
       "aboutHeading": "O projektu"
-    }
+    },
+    "guideLink": "Kako čitati cene"
   },
   "disclaimer": {
     "title": "Odricanje od odgovornosti",
@@ -371,6 +410,64 @@
       "Gazdinstvo": "Gazdinstvo",
       "Silos": "Silos",
       "Pijaca": "Pijaca"
+    }
+  },
+  "cityDetails": {
+    "productCount_one": "{{count}} proizvod",
+    "productCount_few": "{{count}} proizvoda",
+    "productCount_other": "{{count}} proizvoda",
+    "lastData": "Poslednji podaci: {{date}}",
+    "noCurrentData": "Nema aktuelnih podataka",
+    "lastDataOld": "Poslednji podaci: {{date}}"
+  },
+  "guide": {
+    "title": "Kako čitati cene",
+    "seoDescription": "Odakle su cene, šta su najčešća cena, raspon i medijana i koliko su cene sveže.",
+    "intro": "Kratko objašnjenje cena koje vidite na sajtu.",
+    "sections": {
+      "source": {
+        "title": "Odakle su cene?",
+        "body": "Preuzimamo ih sa sajtova STIPS i JKP Beogradske pijace. Mi ne prodajemo ništa i ne određujemo cene."
+      },
+      "common": {
+        "title": "Najčešća cena",
+        "body": "Najčešća cena je cena koju STIPS navodi kao najzastupljeniju na toj pijaci te nedelje."
+      },
+      "range": {
+        "title": "Raspon",
+        "body": "Raspon (npr. 100–150 RSD/kg) je od najniže do najviše zabeležene cene.",
+        "more": "JKP Beogradske pijace objavljuju samo raspon."
+      },
+      "median": {
+        "title": "Medijana",
+        "body": "Medijana je cena u sredini kad se sve pijace poređaju od najjeftinije do najskuplje.",
+        "more": "Nju računamo mi, da biste brzo videli da li je neka pijaca skupa ili povoljna. Za JKP koristimo sredinu raspona."
+      },
+      "drop": {
+        "title": "Pad cene",
+        "body": "Pad cene pokazuje koliko je cena niža nego prethodne nedelje. Za JKP ga računamo po sredini raspona, jer najčešću cenu ne objavljuju."
+      },
+      "kinds": {
+        "title": "Zelena i kvantaška pijaca",
+        "body": "Na zelenoj pijaci se kupuje na malo, a na kvantaškoj uglavnom na veliko, pa je tamo obično jeftinije."
+      },
+      "fresh": {
+        "title": "Koliko su cene sveže?",
+        "body": "Podatke preuzimamo jednom nedeljno. Uz cenu stoji datum ili nedelja merenja. Ako piše „Poslednja cena“, novijeg podatka nema."
+      },
+      "why": {
+        "title": "Zašto je na pijaci drugačija cena?",
+        "body": "Cene se menjaju tokom dana i zavise od kvaliteta, količine i prodavca. Ove cene su orijentir, a ne ponuda."
+      }
+    }
+  },
+  "termHelp": {
+    "open": "Šta znači „{{term}}“?",
+    "more": "Kako čitati cene",
+    "terms": {
+      "common": "Najčešća cena",
+      "range": "Raspon",
+      "median": "Medijana"
     }
   }
 }

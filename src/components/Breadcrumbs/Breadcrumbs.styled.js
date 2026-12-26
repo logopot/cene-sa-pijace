@@ -30,7 +30,7 @@ export const Item = styled.li`
 `
 
 export const Crumb = styled(Link)`
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   font-weight: ${({ theme }) => theme.font.weight.medium};
   color: ${({ theme }) => theme.colors.textMuted};
   text-decoration: none;
@@ -44,7 +44,7 @@ export const Crumb = styled(Link)`
 `
 
 export const CurrentCrumb = styled.span`
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   font-weight: ${({ theme }) => theme.font.weight.semibold};
   color: ${({ theme }) => theme.colors.textDark};
   white-space: nowrap;
@@ -85,7 +85,7 @@ export const MobileBack = styled.button`
     background: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.textSecondary};
     font-family: inherit;
-    font-size: 1rem;
+    font-size: ${({ theme }) => theme.font.size.md};
     font-weight: ${({ theme }) => theme.font.weight.medium};
     text-decoration: none;
     cursor: pointer;

@@ -1,12 +1,9 @@
 import styled from 'styled-components'
+import { PageHeading, SectionHeading } from '../../styles/Headings.styled.js'
+import { AppIconWrapper } from '../../styles/Card.styled.js'
 import { Link } from 'react-router-dom'
 
-export const Title = styled.h1`
-  font-size: 1.6rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  margin: 0 0 0.5rem;
-  color: ${({ theme }) => theme.colors.textDark};
-`
+export const Title = PageHeading
 
 export const Meta = styled.p`
   margin: 0 0 0.5rem;
@@ -17,12 +14,7 @@ export const Section = styled.section`
   margin: 1.75rem 0;
 `
 
-export const SectionTitle = styled.h2`
-  font-size: 1.2rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  margin: 0 0 0.75rem;
-  color: ${({ theme }) => theme.colors.textDark};
-`
+export const SectionTitle = SectionHeading
 
 export const Lead = styled.p`
   margin: 0 0 0.75rem;
@@ -45,7 +37,7 @@ export const TableWrap = styled.div`
 export const Table = styled.table`
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
 
   th,
   td {
@@ -108,7 +100,7 @@ export const Table = styled.table`
       border: 0;
       white-space: normal;
       order: 4;
-      font-size: 0.8rem;
+      font-size: ${({ theme }) => theme.font.size.sm};
       color: ${({ theme }) => theme.colors.textMuted};
     }
 
@@ -136,7 +128,7 @@ export const Table = styled.table`
       order: 1;
       flex: 1 1 0;
       min-width: 0;
-      font-size: 1.05rem;
+      font-size: ${({ theme }) => theme.font.size.md};
       font-weight: ${({ theme }) => theme.font.weight.bold};
       color: ${({ theme }) => theme.colors.primaryGreen};
       overflow-wrap: anywhere;
@@ -145,7 +137,7 @@ export const Table = styled.table`
     td[data-col='place'] {
       order: 3;
       flex: 1 0 100%;
-      font-size: 0.9rem;
+      font-size: ${({ theme }) => theme.font.size.body};
       color: ${({ theme }) => theme.colors.textDark};
       overflow-wrap: anywhere;
 
@@ -163,7 +155,7 @@ export const Table = styled.table`
     td[data-col='price'] {
       order: 2;
       flex: 0 0 auto;
-      font-size: 1.1rem;
+      font-size: ${({ theme }) => theme.font.size.lg};
       font-weight: ${({ theme }) => theme.font.weight.bold};
       color: ${({ theme }) => theme.colors.textDark};
     }
@@ -175,16 +167,18 @@ export const Table = styled.table`
 export const Row = styled.tr`
   color: ${({ theme }) => theme.colors.textDark};
   opacity: ${({ $stale }) => ($stale ? 0.6 : 1)};
+  ${({ $hidden }) => ($hidden ? 'display: none !important;' : '')}
 `
 
 export const Figure = styled.span`
+  white-space: nowrap;
   font-weight: ${({ $bold, theme }) => ($bold ? theme.font.weight.bold : 'inherit')};
 `
 
 // The unit written next to a figure: smaller, in the same line.
 export const Unit = styled.span`
   margin-left: 0.25rem;
-  font-size: 0.75rem;
+  font-size: ${({ theme }) => theme.font.size.xs};
   font-weight: normal;
   color: ${({ theme }) => theme.colors.textMuted};
   white-space: nowrap;
@@ -202,7 +196,7 @@ export const MedianWrap = styled.div`
 export const MedianTable = styled.table`
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
 
   th,
   td {
@@ -242,7 +236,7 @@ export const PlaceLink = styled(Link)`
 
 export const Fine = styled.p`
   margin: 1rem 0 0;
-  font-size: 0.9rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   color: ${({ theme }) => theme.colors.textMuted};
 `
 
@@ -252,4 +246,91 @@ export const ChartNote = styled(Fine)`
 
 export const Status = styled.div`
   min-height: 30vh;
+`
+
+// The buttons at the top that lead to a section.
+export const SectionNav = styled.nav`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.spacing.xs};
+  margin: 0 0 ${({ theme }) => theme.spacing.lg};
+`
+
+export const SectionNavLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 ${({ theme }) => theme.spacing.md};
+  border: 1px solid ${({ theme }) => theme.colors.primaryGreen};
+  border-radius: ${({ theme }) => theme.radius.pill};
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.primaryGreen};
+  font-weight: ${({ theme }) => theme.font.weight.semibold};
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: ${({ theme }) => theme.colors.iconBg};
+    color: ${({ theme }) => theme.colors.primaryHover};
+    text-decoration: none;
+  }
+`
+
+// A section's anchor target: the page's own header does not cover its heading.
+export const AnchorSection = styled(Section)`
+  scroll-margin-top: ${({ theme }) => theme.spacing.lg};
+`
+
+export const ToggleRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.spacing.xs};
+  margin-top: ${({ theme }) => theme.spacing.sm};
+`
+
+export const ToggleButton = styled.button`
+  min-height: 44px;
+  padding: 0 ${({ theme }) => theme.spacing.md};
+  border: 1px solid ${({ theme }) => theme.colors.primaryGreen};
+  border-radius: ${({ theme }) => theme.radius.md};
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.primaryGreen};
+  font-weight: ${({ theme }) => theme.font.weight.semibold};
+
+  &:hover,
+  &:focus-visible {
+    background: ${({ theme }) => theme.colors.iconBg};
+    color: ${({ theme }) => theme.colors.primaryHover};
+  }
+`
+
+// Icon + H1 of the page, as on the product page.
+export const TitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing.md};
+  margin: 0 0 ${({ theme }) => theme.spacing.sm};
+`
+
+export const IconWrap = styled(AppIconWrapper)`
+  background-color: ${({ theme }) => theme.colors.iconBg};
+  color: ${({ theme }) => theme.colors.primaryGreen};
+`
+
+// "Najčešća cena ?  Raspon ?  Medijana ?": the three terms with their notes.
+export const TermLegend = styled.ul`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.spacing.xs} ${({ theme }) => theme.spacing.lg};
+  margin: 0 0 ${({ theme }) => theme.spacing.md};
+  padding: 0;
+  list-style: none;
+  color: ${({ theme }) => theme.colors.textSecondary};
+  font-size: ${({ theme }) => theme.font.size.sm};
+`
+
+export const TermItem = styled.li`
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing.xxs};
 `

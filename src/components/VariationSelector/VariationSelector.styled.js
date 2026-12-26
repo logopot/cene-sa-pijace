@@ -25,7 +25,7 @@ export const TabButton = styled.button`
   background-color: ${({ $isActive, theme }) => ($isActive ? theme.colors.primaryGreen : theme.colors.surface)};
   color: ${({ $isActive, theme }) => ($isActive ? theme.colors.surface : theme.colors.textSecondary)};
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   font-weight: ${({ theme }) => theme.font.weight.medium};
   white-space: nowrap;
   cursor: pointer;

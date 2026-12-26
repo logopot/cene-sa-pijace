@@ -227,6 +227,16 @@ export function renderHub({ lang, view, jsonLd, termNote = '' }) {
 }
 
 // /cena and /price: every product, by category.
+// "How to read the prices": the text of the page (constants/guide.js), as plain paragraphs.
+export function renderGuide({ lang, title, intro, sections }) {
+  return page({
+    lang,
+    heading: title,
+    intro,
+    sections: sections.map((section) => ({ title: section.title, html: section.paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join('') })),
+  })
+}
+
 export function renderHubIndex({ lang, view, jsonLd }) {
   return (
     renderJsonLd(jsonLd, HUB_JSON_LD_ID) +

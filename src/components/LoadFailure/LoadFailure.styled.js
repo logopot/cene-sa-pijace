@@ -9,7 +9,7 @@ export const Box = styled.div`
 
 export const Message = styled.p`
   margin: 0 0 ${({ theme }) => theme.spacing.md};
-  font-size: 1.05rem;
+  font-size: ${({ theme }) => theme.font.size.md};
   color: ${({ theme }) => theme.colors.textDark};
 `
 
@@ -19,8 +19,8 @@ export const ReloadButton = styled.button`
   border: none;
   border-radius: ${({ theme }) => theme.radius.md};
   background: ${({ theme }) => theme.colors.primaryGreen};
-  color: #fff;
-  font-size: 1rem;
+  color: ${({ theme }) => theme.colors.surface};
+  font-size: ${({ theme }) => theme.font.size.md};
   font-weight: ${({ theme }) => theme.font.weight.semibold};
   cursor: pointer;
 

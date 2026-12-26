@@ -8,6 +8,7 @@ import { translateDataValue } from '../../utils/translateValue.js'
 import { resolveGradBySlug, resolvePijacaBySlug, buildCityRoute, buildMarketRoute, buildMarketCategoryRoute } from '../../utils/market.js'
 import { trackEvent } from '../../utils/analytics.js'
 import SourceLink from '../../components/SourceLink/SourceLink.jsx'
+import TermHelp from '../../components/TermHelp/TermHelp.jsx'
 import TermNote from '../../components/TermNote/TermNote.jsx'
 import { TOVLJENICI } from '../../data/livestockTerms.js'
 import { getReference } from '../../data/freshness.js'
@@ -45,7 +46,9 @@ import {
   SourceLabel,
   Section,
   SectionTitle,
-  HubLink,
+  PriceItem,
+  ClassLabel,
+  HubButton,
 } from './Analytics.styled.js'
 
 function Analytics({ rows, loading, error }) {
@@ -58,10 +61,10 @@ function Analytics({ rows, loading, error }) {
   const pijaca = useMemo(() => resolvePijacaBySlug(rows, grad, marketSlug), [rows, grad, marketSlug])
   const categoryName = useMemo(() => resolveCategoryBySlug(categorySlug), [categorySlug])
   const market = grad && pijaca ? { grad, pijaca } : null
-  // Resets to 'all' automatically on every navigation - Analytics remounts
+  // Resets to the page's own variety automatically on every navigation - Analytics remounts
   // per route (see App.jsx's key={location.key}), so a fresh product page
   // never inherits the previous product's selected variation.
-  const [selectedVariation, setSelectedVariation] = useState('all')
+  const [selectedVariation, setSelectedVariation] = useState('')
 
   // The latest-only rows the app boots with are enough for the header and the
   // comparison widgets, but the price-history chart needs every past
@@ -80,7 +83,7 @@ function Analytics({ rows, loading, error }) {
   // What counts as current is judged against the newest data of each source (the app's
   // latest rows, not the product's own history) - see data/freshness.js.
   const reference = useMemo(() => getReference(rows), [rows])
-  const analytics = useProductAnalytics(productHistory.rows ?? rows, productSlug, grad, categoryName, pijaca, selectedVariation, reference)
+  const analytics = useProductAnalytics(productHistory.rows ?? rows, productSlug, grad, categoryName, pijaca, selectedVariation, reference, hubs)
   const { identity } = analytics
 
   // Both product events carry the same parameters. This component remounts per
@@ -141,8 +144,11 @@ function Analytics({ rows, loading, error }) {
   const productHub = findHubByProductName(hubs, identity.proizvod)
   const gradLabel = market ? translateDataValue(t, 'grad', market.grad) : null
   const pijacaLabel = market ? translateDataValue(t, 'pijaca', market.pijaca) : null
-  const jedMereLabel =
-    analytics.currentMarket?.unit ? translateDataValue(t, 'jedMere', analytics.currentMarket.unit) : ''
+  const unitLabelOf = (unit) => (unit ? translateDataValue(t, 'jedMere', unit) : '')
+  const classLabel = (cls) => (cls ? (i18n.language === 'en' ? cls.en : cls.sr) : '')
+  // Several weight classes (Tovljenici): each has its own price, row and chart.
+  const multiClass = analytics.currentSections.length > 1
+  const classSuffix = (cls) => (multiClass && cls ? ` · ${classLabel(cls)}` : '')
 
   const categoryLabel = t(`categories.${getCategorySlug(categoryName)}`)
 
@@ -222,33 +228,45 @@ function Analytics({ rows, loading, error }) {
             </div>
           </TitleGroup>
 
-          {analytics.currentMarket && (
+          {analytics.currentSections.length > 0 && (
             <PriceBlock>
               {stale && (
                 <StaleNote role="note">
                   {t('analytics.noCurrentData', { date: lastDate, defaultValue: freshnessDefault(i18n.language, 'analytics.noCurrentData') })}
                 </StaleNote>
               )}
-              <PriceValue>
-                {analytics.currentMarket.rangeText || formatPriceValue(analytics.currentMarket.price)}{' '}
-                {jedMereLabel ? t('productCard.priceUnit', { unit: jedMereLabel }) : t('productCard.priceNoUnit')}
-              </PriceValue>
+              {analytics.currentSections.map((section) => (
+                <PriceItem key={section.key}>
+                  {multiClass && section.cls && <ClassLabel>{classLabel(section.cls)}</ClassLabel>}
+                  <PriceValue>
+                    {section.rangeText || formatPriceValue(section.price)}{' '}
+                    {unitLabelOf(section.unit) ? t('productCard.priceUnit', { unit: unitLabelOf(section.unit) }) : t('productCard.priceNoUnit')}
+                  </PriceValue>
+                </PriceItem>
+              ))}
               <SourceLabel>
                 <SourceLink label={analytics.currentMarket.sourceLabel} productName={identity.proizvod}>
                   {t(analytics.currentMarket.rangeText ? 'analytics.rangeSourceLabel' : 'analytics.priceSourceLabel', {
                     source: t('productCard.source', { source: analytics.currentMarket.sourceLabel }),
                   })}
                 </SourceLink>
+                <TermHelp term={analytics.currentMarket.rangeText ? 'range' : 'common'} align="right" />
               </SourceLabel>
             </PriceBlock>
           )}
         </PageHeader>
 
+        {productHub && (
+          <HubButton to={buildHubRoute(productHub, i18n.language)}>
+            {hubLinkLabel(i18n.language, { name: i18n.language === 'en' ? productHub.en : productHub.sr, gen: productHub.gen })}
+          </HubButton>
+        )}
+
         <Section>
           <SectionTitle>{t('analytics.historyTitle')}</SectionTitle>
           <VariationSelector
             variations={analytics.availableVariations}
-            selected={selectedVariation}
+            selected={analytics.selectedVariation}
             onSelect={(key) => {
               handleHistoryInteraction()
               setSelectedVariation(key)
@@ -258,6 +276,7 @@ function Analytics({ rows, loading, error }) {
             <ChartSkeleton role="status" aria-busy="true" aria-label={t('results.loading')} />
           ) : (
             <PriceHistoryChart
+              unit={analytics.currentMarket?.unit ?? ''}
               onInteract={handleHistoryInteraction}
               data={analytics.history}
               series={analytics.historySeries}
@@ -266,26 +285,33 @@ function Analytics({ rows, loading, error }) {
           )}
         </Section>
 
-        <Section>
-          <SectionTitle>{t('analytics.marketComparisonTitle', { city: gradLabel })}</SectionTitle>
-          <MarketComparisonChart
-            data={analytics.marketComparison}
-            staleMarkets={analytics.staleMarkets}
-            highlightPijaca={market?.pijaca}
-          />
-        </Section>
-
-        <Section>
-          <SectionTitle>{t('analytics.comparisonTitle')}</SectionTitle>
-          <CityComparisonChart data={analytics.cityComparison} highlightGrad={market?.grad} />
-        </Section>
-
-        {productHub && (
-          <Section>
-            <HubLink to={buildHubRoute(productHub, i18n.language)}>
-              {hubLinkLabel(i18n.language, { name: i18n.language === 'en' ? productHub.en : productHub.sr, gen: productHub.gen })}
-            </HubLink>
+        {analytics.marketComparisons.map((section) => (
+          <Section key={`market-${section.key}`}>
+            <SectionTitle>{t('analytics.marketComparisonTitle', { city: gradLabel })}{classSuffix(section.cls)}</SectionTitle>
+            <MarketComparisonChart
+              data={section.entries}
+              staleMarkets={section.stale}
+              highlightPijaca={market?.pijaca}
+              unit={section.unit}
+            />
           </Section>
+        ))}
+
+        {analytics.cityComparisons.length === 0 ? (
+          <Section>
+            <SectionTitle>{t('analytics.comparisonTitleKind', { kind: t(`analytics.kinds.${analytics.kind}`) })}</SectionTitle>
+            <CityComparisonChart data={[]} highlightGrad={market?.grad} />
+          </Section>
+        ) : (
+          analytics.cityComparisons.map((section) => (
+            <Section key={`city-${section.key}`}>
+              <SectionTitle>
+                {t('analytics.comparisonTitleKind', { kind: t(`analytics.kinds.${analytics.kind}`) })}
+                {classSuffix(section.cls)}
+              </SectionTitle>
+              <CityComparisonChart data={section.entries} highlightGrad={market?.grad} unit={section.unit} />
+            </Section>
+          ))
         )}
       </Container>
     </>

@@ -13,7 +13,7 @@ export const Watermark = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12rem;
+  font-size: 12rem; /* decorative watermark glyph, not a text size */
   font-weight: 900;
   letter-spacing: 0.5rem;
   text-transform: uppercase;
@@ -36,7 +36,7 @@ export const Content = styled.div`
 `;
 
 export const Title = styled.h1`
-  font-size: 2.25rem;
+  font-size: ${({ theme }) => theme.font.size.display};
   font-weight: ${({ theme }) => theme.font.weight.bold};
   color: ${({ theme }) => theme.colors.titleDark};
   margin-top: 1.5rem;
@@ -44,7 +44,7 @@ export const Title = styled.h1`
 `;
 
 export const Description = styled.p`
-  font-size: 1rem;
+  font-size: ${({ theme }) => theme.font.size.md};
   color: ${({ theme }) => theme.colors.textMuted};
   max-width: 460px;
   line-height: 1.6;
@@ -58,7 +58,7 @@ export const HomeButton = styled(Link)`
   background-color: ${({ theme }) => theme.colors.primaryGreen};
   color: ${({ theme }) => theme.colors.surface};
   font-family: ${({ theme }) => theme.font.heading};
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   font-weight: ${({ theme }) => theme.font.weight.semibold};
   text-decoration: none;
   padding: 0.75rem 1.75rem;

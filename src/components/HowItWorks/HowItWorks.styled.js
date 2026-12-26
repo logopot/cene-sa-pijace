@@ -44,3 +44,18 @@ export const StepDescription = styled.p`
   color: ${({ theme }) => theme.colors.textMuted};
   margin: 0;
 `
+
+// "Kako čitati cene": the link under the three steps.
+export const GuideLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: ${({ theme }) => theme.spacing.md};
+  font-weight: ${({ theme }) => theme.font.weight.semibold};
+  color: ${({ theme }) => theme.colors.primaryGreen};
+
+  &:hover,
+  &:focus-visible {
+    color: ${({ theme }) => theme.colors.primaryHover};
+  }
+`

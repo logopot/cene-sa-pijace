@@ -8,7 +8,7 @@ import { median, comparablePrice, marketOf, buildCurrentPriceCheck } from './sus
 import { hasPrice } from './price.js'
 import { offerKey, weightClassOf, weightClassKey, summarizeMarketOffers } from './offers.js'
 import { isFreshRow, rowDay, isoOfDay, FRESH_WEEKS_STIPS } from '../data/freshness.js'
-import { MIN_HUB_MARKETS, MIN_HISTORY_MARKETS } from '../data/hubLimits.js'
+import { MIN_HUB_MARKETS, MIN_HISTORY_MARKETS, MIN_MEDIAN_MARKETS } from '../data/hubLimits.js'
 
 // The data behind a "price of a product in all of Serbia" page (/cena/kupus). Pure
 // functions, run at build time (scripts/generate-data.mjs writes the result to
@@ -26,7 +26,20 @@ import { MIN_HUB_MARKETS, MIN_HISTORY_MARKETS } from '../data/hubLimits.js'
 //   never disappears: a group that once reached that is kept (state "stale", with
 //   its last price) when the data ages.
 
-export { MIN_HUB_MARKETS, MIN_HISTORY_MARKETS }
+export { MIN_HUB_MARKETS, MIN_HISTORY_MARKETS, MIN_MEDIAN_MARKETS }
+
+// Too few markets for a median (fewer than MIN_MEDIAN_MARKETS)?
+export const isFewMarkets = (markets) => markets < MIN_MEDIAN_MARKETS
+
+// The prices of these markets as the sources published them: STIPS - its price, JKP - the edges
+// of its range -> { min, max } (null without any).
+export function publishedSpan(entries) {
+  const values = entries.flatMap((entry) => (entry.source === 'JKP' ? [entry.min, entry.max] : [entry.price]))
+  return values.length > 0 ? { min: Math.min(...values), max: Math.max(...values) } : null
+}
+
+// The fresh markets of a section (of one kind when given).
+export const freshEntries = (section, kind) => section.rows.filter((entry) => !entry.stale && (!kind || entry.kind === kind))
 export const MAX_HISTORY_WEEKS = 104
 // A group without a main variant (apples) draws at most this many lines.
 const MAX_CHART_LINES = 4
@@ -412,6 +425,22 @@ function buildHubHistory(hub, rows, sections) {
   })
   addSegments(lines, data)
   return { series: lines, data }
+}
+
+// What the index (/cena) says next to a product: the median of its main section, the range of
+// the medians of several (varieties, weight classes), nothing for a stale one.
+export function hubSummary(model) {
+  if (!model || model.state === 'stale') return null
+  const sections = model.sections.filter((section) => model.introKeys.includes(section.key) && section.overall)
+  if (sections.length === 0) return null
+  const few = sections.some((section) => isFewMarkets(section.overall.markets))
+  const markets = new Set(sections.flatMap((section) => freshEntries(section).map((entry) => entry.mesto))).size
+  if (few) {
+    const spans = sections.map((section) => publishedSpan(freshEntries(section))).filter(Boolean)
+    return { unit: sections[0].unit, few: true, markets, min: Math.min(...spans.map((span) => span.min)), max: Math.max(...spans.map((span) => span.max)) }
+  }
+  const medians = sections.map((section) => section.overall.median)
+  return { unit: sections[0].unit, markets, min: Math.min(...medians), max: Math.max(...medians) }
 }
 
 // ---- does the page exist ----------------------------------------------------------------

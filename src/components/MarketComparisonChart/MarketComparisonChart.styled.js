@@ -11,7 +11,7 @@ export const StaleList = styled.ul`
 `
 
 export const StaleItem = styled.li`
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   color: ${({ theme }) => theme.colors.textSecondary};
 `
 
@@ -19,6 +19,6 @@ export const StaleItem = styled.li`
 export const SingleMarketNote = styled.p`
   color: ${({ theme }) => theme.colors.textMuted};
   font-style: italic;
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   margin: 0;
 `

@@ -5,6 +5,7 @@ import Header from './components/Header/Header.jsx'
 import Footer from './components/Footer/Footer.jsx'
 import MarketExplorer from './components/MarketExplorer/MarketExplorer.jsx'
 import DisclaimerPage from './components/DisclaimerPage/DisclaimerPage.jsx'
+import GuidePage from './components/GuidePage/GuidePage.jsx'
 import Feedback from './pages/Feedback/Feedback.jsx'
 import ScrollToTop from './components/ScrollToTop/ScrollToTop.jsx'
 import ScrollToTopButton from './components/ScrollToTopButton/ScrollToTopButton.jsx'
@@ -15,7 +16,7 @@ import CityDetails from './pages/CityDetails/CityDetails.jsx'
 import MarketDetails from './pages/MarketDetails/MarketDetails.jsx'
 import MarketCategoryDetails from './pages/MarketCategoryDetails/MarketCategoryDetails.jsx'
 import NotFound from './pages/NotFound/NotFound.jsx'
-import { CITY_PATH_PREFIX, HUB_PATH_PREFIX, DISCLAIMER_PATH, FEEDBACK_PATH, getRouteLanguage } from './constants/routeLocales.js'
+import { CITY_PATH_PREFIX, HUB_PATH_PREFIX, DISCLAIMER_PATH, GUIDE_PATH, FEEDBACK_PATH, getRouteLanguage } from './constants/routeLocales.js'
 import { rememberRoute } from './utils/lastRoute.js'
 import { getPageViewTracker } from './utils/pageView.js'
 import { FilterProvider } from './context/FilterContext.jsx'
@@ -125,6 +126,9 @@ function AppContent({ rows, hubs = NO_HUBS, loading, error, seed, refresh = null
 
             {/* One route per language's disclaimer path (see routeLocales.js),
                 all rendering the same DisclaimerPage component. */}
+            {Object.values(GUIDE_PATH).map((path) => (
+              <Route key={path} path={path} element={<GuidePage />} />
+            ))}
             {Object.values(DISCLAIMER_PATH).map((path) => (
               <Route key={path} path={path} element={<DisclaimerPage />} />
             ))}

@@ -30,15 +30,19 @@ export const LATEST_COLUMNS = [
   'Source',
 ]
 
-// The price-history chart and the comparison widgets only need identity,
-// time, unit and price fields - the descriptive card attributes (packaging,
-// origin, offer...) are only shown from the latest rows.
+// The price-history chart and the comparison widgets need identity, time, unit and
+// price fields - and the weight class, origin and packaging, so that a class or an
+// import is never averaged with another offer of the same market (utils/offers.js).
+// The descriptive card attributes (offer, comment...) are only shown from the latest rows.
 export const HISTORY_COLUMNS = [
   'Date',
   'NedeljaOpis',
   'Kategorija',
   'Mesto',
   'Proizvod',
+  'Velicina',
+  'Pakovanje',
+  'Poreklo',
   'JedMere',
   'CenaMin',
   'CenaMax',

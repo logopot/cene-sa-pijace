@@ -1,20 +1,11 @@
 import { useMemo } from 'react'
 import { parseMesto } from '../utils/market.js'
 import { productMatchesSlug, normalizeProductName, extractVariation } from '../utils/productId.js'
-import { getRowTime } from '../utils/week.js'
 import { buildHistorySeries } from '../utils/historySeries.js'
-import { isFreshRow, lastPriceLabel } from '../data/freshness.js'
-import { getAveragePrice as getComparablePrice } from '../utils/price.js'
-import { resolveUnit } from '../utils/unit.js'
+import { isFreshRow } from '../data/freshness.js'
 import { getSourceLabel } from '../utils/marketTime.js'
-import { computeCityComparison } from '../utils/productJsonLd.js'
-import { isJkpRow, publishedRangeOf } from '../utils/publishedPrice.js'
-
-function average(values) {
-  const valid = values.filter((value) => value !== null && value !== undefined)
-  if (valid.length === 0) return null
-  return valid.reduce((sum, value) => sum + value, 0) / valid.length
-}
+import { marketKindOf } from '../utils/productHub.js'
+import { makeSectionOf, pageTargetOf, computeCityComparisons, computeMarketComparisons, computeCurrentSections } from '../utils/comparison.js'
 
 // categoryName comes from the URL's :categorySlug segment and always
 // applies (works even for a direct/bookmarked visit with no router state).
@@ -27,7 +18,7 @@ function matchesExactSlug(row, productSlug, categoryName) {
 // `reference` (data/freshness.js) tells fresh records from stale ones: a stale record
 // never takes part in a computed price (city/market comparison), it is only reported
 // as "last price".
-export function useProductAnalytics(rows, productSlug, selectedGrad, categoryName, selectedPijaca, selectedVariation, reference) {
+export function useProductAnalytics(rows, productSlug, selectedGrad, categoryName, selectedPijaca, selectedVariation, reference, hubs = []) {
   // Two passes: first, the exact clicked variant/slug (e.g. "Krompir
   // (beli)") purely to discover which product *family* this page is about;
   // then every row anywhere - any market, any city, any source - whose name
@@ -76,19 +67,6 @@ export function useProductAnalytics(rows, productSlug, selectedGrad, categoryNam
     }
   }, [exactRows])
 
-  // Sub-variety tabs above the Price History Chart (see VariationSelector) -
-  // first-seen order across itemRows so tab order stays stable between
-  // renders. A row with no qualifier at all (e.g. JKP's plain "Krompir")
-  // contributes no tab of its own - it's only ever visible under "all".
-  const availableVariations = useMemo(() => {
-    const seen = new Map()
-    for (const row of itemRows) {
-      const variation = extractVariation(row.Proizvod)
-      if (variation && !seen.has(variation.key)) seen.set(variation.key, { label: variation.label, sample: row.Proizvod })
-    }
-    return Array.from(seen, ([key, { label, sample }]) => ({ key, label, sample }))
-  }, [itemRows])
-
   // City-scoped, unfiltered-by-variation - the baseline historyRows narrows
   // further from (see below), and also what missingHistorySources compares
   // against to tell "this source has no data for the selected city" apart
@@ -98,124 +76,99 @@ export function useProductAnalytics(rows, productSlug, selectedGrad, categoryNam
     [itemRows, selectedGrad],
   )
 
-  // Only the Price History Chart narrows by variation (see
-  // VariationSelector) - cityComparison/marketComparison/currentMarket stay
-  // at the whole-family level regardless of which tab is selected.
-  const historyRows = useMemo(() => {
-    if (!selectedVariation || selectedVariation === 'all') return cityRows
-    return cityRows.filter((row) => extractVariation(row.Proizvod)?.key === selectedVariation)
-  }, [cityRows, selectedVariation])
+  // What is compared: the product group and variant of the page, per unit and weight
+  // class (utils/comparison.js) - never averaged across classes or origins - and only
+  // markets of the page's own kind (green with green, wholesale with wholesale...).
+  const sectionOf = useMemo(() => makeSectionOf(hubs), [hubs])
+  const target = useMemo(() => (exactRows[0] ? pageTargetOf(sectionOf, exactRows[0]) : null), [sectionOf, exactRows])
+  const kind = useMemo(() => {
+    const row = itemRows.find((entry) => {
+      const parsed = parseMesto(entry.Mesto)
+      return parsed.grad === selectedGrad && parsed.pijaca === selectedPijaca
+    })
+    return row ? marketKindOf(row.Mesto) : 'other'
+  }, [itemRows, selectedGrad, selectedPijaca])
 
-  // The chart's lines (see utils/historySeries.js): the prices of the market this
-  // page is about and, next to them, those of the city's wholesale market - each
-  // named "{market} ({source})". Built from the variation-narrowed rows.
+  // The page's own market, one entry per weight class (Tovljenici: 80-120 kg and over 120 kg).
+  const currentSections = useMemo(() => {
+    if (!selectedGrad || !selectedPijaca || !target) return []
+    return computeCurrentSections(itemRows, { grad: selectedGrad, pijaca: selectedPijaca, sectionOf, target, reference }).map((entry) => ({
+      ...entry,
+      sourceLabel: entry.source || getSourceLabel(selectedGrad, selectedPijaca),
+    }))
+  }, [itemRows, selectedGrad, selectedPijaca, sectionOf, target, reference])
+  const currentKeys = useMemo(() => new Set(currentSections.map((entry) => entry.key)), [currentSections])
+
+  // The tabs above the history chart: the product's varieties as the hub groups them
+  // (data/productHubs.js: "Kupus" and "Kupus (sve sorte)" are one, "Kupus (mladi)" another;
+  // a JKP name without a variety is the group's "rest" section). Exactly ONE is drawn at a
+  // time - the page's own product by default - and its line is never filled from another
+  // variety. First-seen order keeps the tabs stable.
+  const availableVariations = useMemo(() => {
+    const seen = new Map()
+    for (const row of cityRows) {
+      const section = sectionOf(row)
+      const key = `${section.group}|${section.variant}`
+      const variation = extractVariation(row.Proizvod)
+      const entry = seen.get(key)
+      if (!entry) seen.set(key, { key, label: variation?.label ?? '', sample: row.Proizvod, rest: section.variant === 'rest', hasVariation: Boolean(variation) })
+      else if (!entry.hasVariation && variation) seen.set(key, { ...entry, label: variation.label, sample: row.Proizvod, hasVariation: true })
+    }
+    return Array.from(seen.values())
+  }, [cityRows, sectionOf])
+  const defaultVariation = target ? `${target.group}|${target.variant}` : ''
+  const selectedKey = availableVariations.some((entry) => entry.key === selectedVariation)
+    ? selectedVariation
+    : availableVariations.some((entry) => entry.key === defaultVariation)
+      ? defaultVariation
+      : (availableVariations[0]?.key ?? '')
+  const historyRows = useMemo(
+    () => cityRows.filter((row) => { const section = sectionOf(row); return `${section.group}|${section.variant}` === selectedKey }),
+    [cityRows, sectionOf, selectedKey],
+  )
+  // The chart's lines (see utils/historySeries.js): the prices of the market this page is
+  // about and, next to them, those of the city's wholesale market, each the price of one
+  // published row of the selected variety.
   const historyData = useMemo(() => buildHistorySeries(historyRows, selectedGrad, selectedPijaca), [historyRows, selectedGrad, selectedPijaca])
   const history = historyData.history
   const historySeries = historyData.series
 
-  // Lines the whole family has but the selected variation does not - e.g. JKP only
-  // ever reports a generic "Krompir" with no Beli/Crveni/Mladi breakdown, so those
-  // tabs drop its line; the chart says so instead of silently drawing one line
-  // fewer. Empty for "all" and whenever every line survives the narrowing.
-  const missingHistorySeries = useMemo(() => {
-    if (!selectedVariation || selectedVariation === 'all') return []
-    const shown = new Set(historySeries.map((entry) => entry.key))
-    return buildHistorySeries(cityRows, selectedGrad, selectedPijaca).series.filter((entry) => !shown.has(entry.key))
-  }, [cityRows, historySeries, selectedVariation, selectedGrad, selectedPijaca])
+  // Each city's price among the markets of the same kind: the median when a city has several.
+  const cityComparisons = useMemo(() => {
+    if (!target) return []
+    const isFresh = (row) => (reference ? isFreshRow(row, reference) : true)
+    return computeCityComparisons(itemRows, { isFresh, sectionOf, kind, target }).filter((section) => currentKeys.size === 0 || currentKeys.has(section.key))
+  }, [itemRows, sectionOf, kind, target, reference, currentKeys])
 
-  // Each city's own latest record for this product (see computeCityComparison).
-  const cityComparison = useMemo(
-    () => computeCityComparison(itemRows, (row) => (reference ? isFreshRow(row, reference) : true)),
-    [itemRows, reference],
-  )
-
-  // Same "each grouping's own latest record" convention as cityComparison
-  // above, but grouped by market instead of city and pre-scoped to
-  // selectedGrad - a market whose scraper ran even a day earlier than a
-  // sibling market in the same city shouldn't be dropped from the comparison.
-  const marketComparison = useMemo(() => {
-    if (!selectedGrad) return []
-    const byMarket = new Map()
-    itemRows.forEach((row) => {
-      const { grad, pijaca } = parseMesto(row.Mesto)
-      if (grad !== selectedGrad) return
-      const time = getRowTime(row)
-      if (time === null) return
-      const existing = byMarket.get(pijaca)
-      if (!existing || time > existing.time) {
-        byMarket.set(pijaca, { time, rows: [row] })
-      } else if (time === existing.time) {
-        existing.rows.push(row)
-      }
-    })
-    return Array.from(byMarket.entries())
-      .map(([pijaca, { rows: marketRows }]) => ({
-        pijaca,
-        price: average(marketRows.map(getComparablePrice)),
-        stale: reference ? !isFreshRow(marketRows[0], reference) : false,
-        lastDate: lastPriceLabel(marketRows[0]),
-        // a JKP market's figure is the midpoint of its published range
-        midpoint: marketRows.every(isJkpRow),
+  // The markets of the selected city, fresh ones in the chart, stale ones listed apart.
+  const marketComparisons = useMemo(() => {
+    if (!selectedGrad || !target) return []
+    return computeMarketComparisons(itemRows, { grad: selectedGrad, sectionOf, target, kind, reference })
+      .filter((section) => currentKeys.size === 0 || currentKeys.has(section.key))
+      .map((section) => ({
+        ...section,
+        entries: section.entries.filter((entry) => !entry.stale),
+        stale: section.entries.filter((entry) => entry.stale),
       }))
-      .filter((entry) => entry.price !== null)
-      .sort((a, b) => a.price - b.price)
-  }, [itemRows, selectedGrad, reference])
+  }, [itemRows, selectedGrad, sectionOf, target, kind, reference, currentKeys])
 
-  // Fresh markets only: the cheapest/priciest of the comparison come from these. Stale
-  // ones are listed apart as "last price".
-  const freshMarketComparison = useMemo(() => marketComparison.filter((entry) => !entry.stale), [marketComparison])
-  const staleMarkets = useMemo(() => marketComparison.filter((entry) => entry.stale), [marketComparison])
-
-  // The exact row(s) for the market currently being viewed - not every
-  // market in the city (marketComparison) and not aggregated across markets
-  // (cityComparison) - so the product header's own price/unit/source badge
-  // always match whatever this page's breadcrumb/title already say the user
-  // is looking at. sourceLabel mirrors ProductCard.jsx's own `row.Source ||
-  // getSourceLabel(grad, pijaca)` exactly (the row's own attributed source
-  // text - e.g. "JKP Beogradske pijace" - when present, falling back to
-  // marketInfo.json's per-market institution name or the generic "STIPS"
-  // only when the row carries neither) rather than a generic STIPS/JKP
-  // category label, so both widgets always show the identical source string
-  // for the same row.
-  const currentMarket = useMemo(() => {
-    if (!selectedGrad || !selectedPijaca) return null
-    const matches = itemRows.filter((row) => {
-      const parsed = parseMesto(row.Mesto)
-      return parsed.grad === selectedGrad && parsed.pijaca === selectedPijaca
-    })
-    let latestTime = null
-    for (const row of matches) {
-      const time = getRowTime(row)
-      if (time !== null && (latestTime === null || time > latestTime)) latestTime = time
-    }
-    if (latestTime === null) return null
-    const latestRows = matches.filter((row) => getRowTime(row) === latestTime)
-    const price = average(latestRows.map(getComparablePrice))
-    if (price === null) return null
-    return {
-      price,
-      // JKP publishes a range, never a most common price: the header shows the range.
-      rangeText: isJkpRow(latestRows[0]) ? publishedRangeOf(latestRows) : '',
-      unit: resolveUnit(latestRows[0].JedMere, latestRows[0].Kategorija),
-      sourceLabel: latestRows[0].Source || getSourceLabel(selectedGrad, selectedPijaca),
-      // A record too old to be called current: the page says "No current data. Last
-      // price: 24.09.2026." above the price (which stays visible).
-      stale: reference ? !isFreshRow(latestRows[0], reference) : false,
-      lastDate: lastPriceLabel(latestRows[0]),
-    }
-  }, [itemRows, selectedGrad, selectedPijaca, reference])
+  const cityComparison = cityComparisons[0]?.entries ?? []
+  const currentMarket = currentSections[0] ?? null
 
   return {
     identity,
     availableVariations,
+    selectedVariation: selectedKey,
     history,
     historySeries,
-    missingHistorySeries,
+    missingHistorySeries: [],
+    kind,
     cityComparison,
+    cityComparisons,
+    marketComparisons,
+    currentSections,
     cheapest: cityComparison[0] ?? null,
     priciest: cityComparison[cityComparison.length - 1] ?? null,
-    marketComparison: freshMarketComparison,
-    staleMarkets,
     currentMarket,
   }
 }

@@ -133,6 +133,21 @@ export function isDisclaimerPath(pathname) {
   return Object.values(DISCLAIMER_PATH).includes(pathname)
 }
 
+// "How to read the prices": an explanation page (components/GuidePage). Indexable in Serbian;
+// the English twin is noindex,follow, out of the sitemap, with no hreflang.
+export const GUIDE_PATH = {
+  sr: '/kako-citati-cene',
+  en: '/how-to-read-prices',
+}
+
+export function getGuidePath(language) {
+  return GUIDE_PATH[language] ?? GUIDE_PATH[DEFAULT_LANGUAGE]
+}
+
+export function isGuidePath(pathname) {
+  return Object.values(GUIDE_PATH).includes(pathname)
+}
+
 // The suggestions/comments form (see pages/Feedback). Not an indexed page: it
 // is noindex, has no hreflang pair and is left out of sitemap.xml.
 export const FEEDBACK_PATH = {
@@ -162,6 +177,9 @@ export function getRouteLanguage(pathname) {
     if (pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`)) return language
   }
   for (const [language, path] of Object.entries(DISCLAIMER_PATH)) {
+    if (pathname === path) return language
+  }
+  for (const [language, path] of Object.entries(GUIDE_PATH)) {
     if (pathname === path) return language
   }
   for (const [language, path] of Object.entries(FEEDBACK_PATH)) {

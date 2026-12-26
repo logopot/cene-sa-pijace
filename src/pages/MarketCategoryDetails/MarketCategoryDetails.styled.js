@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { PageHeading } from '../../styles/Headings.styled.js'
 import { AppIconWrapper } from '../../styles/Card.styled.js'
 
 export const StatusSection = styled.div`
@@ -49,16 +50,10 @@ export const TitleGroup = styled.div`
 // line) rather than the old split title/subtitle pair - keeps the active
 // selection visible in one glance on mobile even once the filter bar itself
 // has scrolled out of view (see MarketCategoryDetails.jsx).
-export const ContextHeading = styled.h2`
-  font-size: 1.35rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  line-height: 1.3;
-  margin: 0;
-  color: ${({ theme }) => theme.colors.textDark};
-`
+export const ContextHeading = styled(PageHeading).attrs({ as: 'h2' })``
 
 export const KvantasIntro = styled.p`
   margin: 0.35rem 0 0;
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   color: ${({ theme }) => theme.colors.textMuted};
 `

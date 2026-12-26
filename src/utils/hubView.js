@@ -6,6 +6,8 @@ import { SUSPICIOUS_RATIO } from './suspiciousPrice.js'
 import { hubHeading, hubLinkLabel } from './seoCopy.js'
 import { buildHubIndexRoute, buildHubRoute } from './hubRoutes.js'
 import { MIN_HISTORY_MARKETS } from '../data/hubLimits.js'
+import { searchTextOf } from './hubSearch.js'
+import { isFewMarkets, publishedSpan, freshEntries } from './productHub.js'
 
 // Turns a hub's model (utils/productHub.js, language-independent numbers) into
 // the TEXT of its page: heading, sentences, table rows, chart data. The React page
@@ -28,8 +30,35 @@ export function formatIsoDay(iso) {
 const priceUnit = (unit) => (unit ? `RSD/${unit}` : 'RSD')
 // Prices on these pages are whole dinars.
 const whole = (value) => formatPriceValue(Math.round(value))
-const priceText = (value, unit) => `${whole(value)} ${priceUnit(unit)}`
-const spanText = (min, max) => (Math.round(min) === Math.round(max) ? whole(min) : `${whole(min)}–${whole(max)}`)
+// Non-breaking: a number and its unit (and both ends of a range) stay on one line.
+const priceText = (value, unit) => `${whole(value)}\u00A0${priceUnit(unit)}`
+const spanText = (min, max) => (Math.round(min) === Math.round(max) ? whole(min) : `${whole(min)}\u2060–\u2060${whole(max)}`)
+
+// A long table opens with the first `limit` places that have a FRESH price; the other fresh places
+// are behind "show all places", the places with only an older price behind "show older prices".
+// Every row stays in the list - `level` says which button reveals it (0: always shown).
+// Rows of one place (its counted row and the extra ones) stay together.
+export const FRESH_PLACES_SHOWN = 10
+// On a phone (under 600px) the first FRESH_PLACES_SHOWN_PHONE places; every row stays in the HTML.
+export const FRESH_PLACES_SHOWN_PHONE = 5
+export function collapseRows(rows, limit = FRESH_PLACES_SHOWN) {
+  let place = ''
+  let fresh = 0
+  let older = 0
+  let current = 0
+  const items = rows.map((row) => {
+    const id = `${row.ref.mesto}|${row.ref.source}|${row.stale ? 'old' : 'new'}`
+    if (id !== place) {
+      place = id
+      if (row.stale) older += 1
+      else fresh += 1
+      current = row.stale ? -1 : fresh
+    }
+    const level = row.stale ? 'older' : current > limit ? 'more' : 0
+    return { row, level }
+  })
+  return { items, freshPlaces: fresh, olderPlaces: older, collapsible: fresh > limit || older > 0 }
+}
 
 export const hubName = (lang, hub) => (lang === 'en' ? hub.en : hub.sr)
 
@@ -77,22 +106,41 @@ export function hubFactsOf({ lang, hub, model }) {
         max: 0,
         markets: new Set(sections.flatMap((section) => section.rows.filter((entry) => !entry.stale && entry.kind === 'livestock').map((entry) => entry.mesto))).size,
         kindLabel: KIND_LABEL[lang === 'en' ? 'en' : 'sr'],
-        parts: sections.map((section, index) => ({ label: section.cls[lang], median: splits[index][0].median })),
+        few: sections.some((section, index) => isFewMarkets(splits[index][0].markets)),
+        parts: sections.map((section, index) => ({ label: section.cls[lang], median: medianOrSpan(splits[index][0], freshEntries(section, 'livestock')) })),
       }
     }
-    return { ...base, median: null, min: 0, max: 0, markets: marketsOf.size, parts: sections.map((section) => ({ label: section.cls[lang], median: section.overall.median })) }
+    return {
+      ...base,
+      median: null,
+      min: 0,
+      max: 0,
+      markets: marketsOf.size,
+      few: sections.some((section) => isFewMarkets(section.overall.markets)),
+      parts: sections.map((section) => ({ label: section.cls[lang], median: medianOrSpan(section.overall, freshEntries(section)) })),
+    }
   }
   if (!stale && model.mode === 'range') {
-    const medians = sections.map((section) => section.overall.median)
-    return { ...base, median: null, min: Math.min(...medians), max: Math.max(...medians), markets: marketsOf.size, varieties: sections.length }
+    const lows = sections.map((section) => (isFewMarkets(section.overall.markets) ? publishedSpan(freshEntries(section)).min : section.overall.median))
+    const highs = sections.map((section) => (isFewMarkets(section.overall.markets) ? publishedSpan(freshEntries(section)).max : section.overall.median))
+    const few = sections.some((section) => isFewMarkets(section.overall.markets))
+    return { ...base, median: null, min: Math.min(...lows), max: Math.max(...highs), markets: marketsOf.size, varieties: sections.length, ...(few && { few }) }
   }
   const split = !stale && model.mode === 'main' ? splitKinds(first) : null
-  if (split) return { ...base, ...pick(split[0]), kindLabel: KIND_LABEL[lang === 'en' ? 'en' : 'sr'] }
+  if (split) return { ...base, ...pickFigures(split[0], freshEntries(first, split[0].kind)), kindLabel: KIND_LABEL[lang === 'en' ? 'en' : 'sr'] }
   const own = figures(first)
-  return { ...base, median: own.median, min: own.min, max: own.max, markets: own.markets }
+  return { ...base, ...pickFigures(own, stale ? [] : freshEntries(first)) }
 }
 
-const pick = ({ median, min, max, markets }) => ({ median, min, max, markets })
+// The figures a title / description quotes: the median, or - with fewer than three markets - the
+// published price or range (`few`, no median).
+const pickFigures = ({ median, min, max, markets }, entries) => {
+  if (!isFewMarkets(markets) || entries.length === 0) return { median, min, max, markets }
+  const span = publishedSpan(entries)
+  return { median: null, min: span.min, max: span.max, markets, few: true }
+}
+// A weight class's figure: its median (a number), or - fewer than three markets - the published span as text.
+const medianOrSpan = (figures, entries) => (isFewMarkets(figures.markets) && entries.length > 0 ? spanText(publishedSpan(entries).min, publishedSpan(entries).max) : figures.median)
 const KIND_LABEL = { sr: 'stočne pijace', en: 'livestock markets' }
 const unique = (values) => Array.from(new Set(values))
 
@@ -157,10 +205,15 @@ function tableView({ section, lang, tr, dv, unit }) {
 
 // "Kupus: medijana 80 RSD/kg, cene po mestima od 40 do 150 RSD/kg, broj mesta: 40."
 // With one price only (one market, or all the same) there is no "from - to".
-function leadText(tr, key, subject, figures, unit) {
+function leadText(tr, key, subject, figures, unit, entries) {
   const { median, min, max, markets } = figures
+  // One or two markets: no median - the published price (or range) and the number of markets.
+  if (isFewMarkets(markets)) {
+    const span = publishedSpan(entries)
+    return tr('productHub.leadFew', { subject, price: `${spanText(span.min, span.max)}\u00A0${priceUnit(unit)}`, places: tr('productHub.places', { count: markets }) })
+  }
   if (Math.round(min) === Math.round(max)) return tr('productHub.leadOne', { subject, median: priceText(median, unit), count: markets })
-  return tr(key, { subject, kind: subject, median: priceText(median, unit), min: whole(min), max: `${whole(max)} ${priceUnit(unit)}`, count: markets })
+  return tr(key, { subject, kind: subject, median: priceText(median, unit), min: whole(min), max: `${whole(max)}\u00A0${priceUnit(unit)}`, count: markets })
 }
 
 // The livestock markets' and the purchasing points' figures of a section that has both ([] -> null).
@@ -181,7 +234,7 @@ function sectionView({ lang, hub, model, section, many, tr, dv }) {
   if (section.overall) {
     const { overall } = section
     const sentences = [
-      leadText(tr, 'productHub.lead', name, overall, unit),
+      leadText(tr, 'productHub.lead', name, overall, unit, freshEntries(section)),
       section.dateFrom && section.dateFrom !== section.dateTo
         ? tr('productHub.dateRange', { from: formatIsoDay(section.dateFrom), to: formatIsoDay(section.dateTo) })
         : tr('productHub.dateOne', { date: formatIsoDay(section.dateTo) }),
@@ -191,7 +244,7 @@ function sectionView({ lang, hub, model, section, many, tr, dv }) {
     // slaughterhouses are two different prices; each gets its own sentence, no median over both.
     const split = splitKinds(section)
     if (split) {
-      sentences.splice(0, 1, ...split.map((entry) => leadText(tr, 'productHub.leadKind', tr(`productHub.kindPlural.${entry.kind}`), entry, unit)))
+      sentences.splice(0, 1, ...split.map((entry) => leadText(tr, 'productHub.leadKind', tr(`productHub.kindPlural.${entry.kind}`), entry, unit, freshEntries(section, entry.kind))))
     }
     paragraph = sentences.join(' ')
     // Retail and wholesale (and the rest) are different prices: listed apart as soon
@@ -199,21 +252,21 @@ function sectionView({ lang, hub, model, section, many, tr, dv }) {
     if (!split && section.kinds.length > 1) {
       for (const entry of section.kinds) {
         kinds.push(
-          leadText(tr, 'productHub.leadKind', tr(`productHub.kindPlural.${entry.kind}`), entry, unit),
+          leadText(tr, 'productHub.leadKind', tr(`productHub.kindPlural.${entry.kind}`), entry, unit, freshEntries(section, entry.kind)),
         )
       }
     }
   } else if (section.last) {
     paragraph = tr('productHub.sectionStale', {
       subject: name,
-      price: `${spanText(section.last.min, section.last.max)} ${priceUnit(unit)}`,
+      price: `${spanText(section.last.min, section.last.max)}\u00A0${priceUnit(unit)}`,
       date: formatIsoDay(section.last.day),
     })
   } else {
     paragraph = ''
   }
 
-  return { key: section.key, classKey: section.cls?.key ?? '', heading, paragraph, kinds, table: tableView({ section, lang, tr, dv, unit }) }
+  return { key: section.key, classKey: section.cls?.key ?? '', name, heading, paragraph, kinds, table: tableView({ section, lang, tr, dv, unit }) }
 }
 
 // The intro of a page whose numbers are not one section's. Weight classes (and, for
@@ -221,6 +274,9 @@ function sectionView({ lang, hub, model, section, many, tr, dv }) {
 // market, columns: the classes - with the number of markets, the period and the source
 // under it; a group with no main variant gets the range of its varieties' medians as a
 // sentence. Nothing for a page with a main section (its own paragraph opens the page).
+// "260 RSD/kg" for a median, "150–200 RSD/kg" for a published span (text).
+const cellText = (value, unit) => (typeof value === 'string' ? `${value}\u00A0${priceUnit(unit)}` : priceText(value, unit))
+
 function introView({ lang, hub, model, tr, dv }) {
   const none = { intro: '', introTitle: '', introTable: null, introFooter: '' }
   if (model.state === 'stale' || (model.mode !== 'classes' && model.mode !== 'range')) return none
@@ -238,17 +294,20 @@ function introView({ lang, hub, model, tr, dv }) {
     if (splits.every(Boolean)) {
       // Livestock markets first, the purchasing points second.
       const kinds = [0, 1].map((index) => splits[0][index].kind)
-      rows = kinds.map((kind, index) => ({ label: tr(`productHub.kindPlural.${kind}`), cells: sections.map((section, at) => priceText(splits[at][index].median, unit)) }))
+      rows = kinds.map((kind, index) => ({
+        label: tr(`productHub.kindPlural.${kind}`),
+        cells: sections.map((section, at) => cellText(medianOrSpan(splits[at][index], freshEntries(section, kind)), unit)),
+      }))
       counts = kinds
         .map((kind) => `${tr(`productHub.kindPlural.${kind}`).toLocaleLowerCase(locale)} ${new Set(sections.flatMap((section) => section.rows.filter((entry) => !entry.stale && entry.kind === kind).map((entry) => entry.mesto))).size}`)
         .join(', ')
     } else {
-      rows = [{ label: tr('productHub.introTable.all'), cells: facts.parts.map((part) => priceText(part.median, unit)) }]
+      rows = [{ label: tr('productHub.introTable.all'), cells: facts.parts.map((part) => cellText(part.median, unit)) }]
       counts = String(facts.markets)
     }
-    return { intro: '', introTitle: tr('productHub.introTitle', { subject: hubName(lang, hub) }), introTable: { headers, rows }, introFooter: `${tr('productHub.introCounts', { counts })} ${tail}` }
+    return { intro: '', introTitle: tr(facts.few ? 'productHub.introTitleFew' : 'productHub.introTitle', { subject: hubName(lang, hub) }), introTable: { headers, rows }, introFooter: `${tr('productHub.introCounts', { counts })} ${tail}` }
   }
-  const sentence = `${tr('productHub.leadRange', { subject: hubName(lang, hub), min: whole(facts.min), max: `${whole(facts.max)} ${priceUnit(unit)}`, varieties: facts.varieties, count: facts.markets })} ${tail}`
+  const sentence = `${tr(facts.few ? 'productHub.leadRangeFew' : 'productHub.leadRange', { subject: hubName(lang, hub), min: whole(facts.min), max: `${whole(facts.max)}\u00A0${priceUnit(unit)}`, varieties: facts.varieties, count: facts.markets })} ${tail}`
   return { ...none, intro: sentence }
 }
 
@@ -269,6 +328,11 @@ function methodView({ model, tr }) {
 export function buildHubView({ lang, hub, model, tr, dv }) {
   const many = model.sections.length > 1
   const sections = model.sections.map((section) => sectionView({ lang, hub, model, section, many, tr, dv }))
+  // The buttons at the top that lead to a section (when there are several): the section's name,
+  // with its unit when two sections share a name.
+  const nameCount = new Map()
+  for (const section of sections) nameCount.set(section.name, (nameCount.get(section.name) ?? 0) + 1)
+  const sectionNav = many ? sections.map((section, index) => ({ id: `section-${index}`, label: nameCount.get(section.name) > 1 ? section.heading : section.name })) : []
 
   const synonyms = hub.synonyms?.[lang]?.length ? tr('productHub.synonyms', { names: hub.synonyms[lang].join(', ') }) : ''
   const days = model.sections.flatMap((section) => section.rows.map((entry) => entry.day)).sort()
@@ -302,10 +366,12 @@ export function buildHubView({ lang, hub, model, tr, dv }) {
     h1: hubHeading(lang, { name: hubName(lang, hub), gen: hub.gen }),
     ...introView({ lang, hub, model, tr, dv }),
     synonyms,
-    method: methodView({ model, tr }),
+    // The note on how the median is calculated is only there when a median is shown.
+    method: model.sections.some((section) => section.overall && !isFewMarkets(section.overall.markets)) ? methodView({ model, tr }) : '',
     staleNote,
     excludedNote: model.excluded > 0 ? tr('productHub.excludedNote', { ratio: SUSPICIOUS_RATIO }) : '',
     sections,
+    sectionNav,
     chart,
     weekly,
     showsTovljenici: hub.slug === 'tovljenici',
@@ -321,8 +387,17 @@ export function buildHubView({ lang, hub, model, tr, dv }) {
 
 const CATEGORY_ORDER = ['vegetables', 'fruit', 'meat', 'dairy', 'milk', 'eggsPoultry', 'grains']
 
+// "median: 80 RSD/kg" (one section) or "medians: 60–90 RSD/kg" (several); nothing for a stale group.
+function medianLine(summary, tr, dv) {
+  if (!summary) return ''
+  const unit = summary.unit ? dv('jedMere', summary.unit) : ''
+  if (summary.few) return tr('productHub.indexFew', { price: `${spanText(summary.min, summary.max)}\u00A0${priceUnit(unit)}`, places: tr('productHub.places', { count: summary.markets }) })
+  if (Math.round(summary.min) === Math.round(summary.max)) return tr('productHub.indexMedian', { price: priceText(summary.min, unit) })
+  return tr('productHub.indexMedianRange', { range: `${spanText(summary.min, summary.max)}\u00A0${priceUnit(unit)}` })
+}
+
 // All groups, by category: [{ category, heading, links: [{ label, href }] }].
-export function buildHubIndexView({ lang, hubs, tr }) {
+export function buildHubIndexView({ lang, hubs, tr, dv = (field, raw) => raw }) {
   const locale = lang === 'en' ? 'en' : 'sr'
   const known = new Set(CATEGORY_ORDER)
   const keys = [...CATEGORY_ORDER, ...Array.from(new Set(hubs.map((hub) => hub.category).filter((key) => key && !known.has(key))))]
@@ -333,7 +408,7 @@ export function buildHubIndexView({ lang, hubs, tr }) {
       links: hubs
         .filter((hub) => hub.category === category)
         .sort((a, b) => hubName(lang, a).localeCompare(hubName(lang, b), locale))
-        .map((hub) => ({ label: hubName(lang, hub), href: buildHubRoute(hub, lang) })),
+        .map((hub) => ({ label: hubName(lang, hub), href: buildHubRoute(hub, lang), median: medianLine(hub.summary, tr, dv), search: searchTextOf(hub, lang) })),
     }))
     .filter((group) => group.links.length > 0)
   return {

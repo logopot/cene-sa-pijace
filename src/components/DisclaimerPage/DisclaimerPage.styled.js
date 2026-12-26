@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { PageHeading, SectionHeading } from '../../styles/Headings.styled.js'
 import { AppIconWrapper } from "../../styles/Card.styled.js";
 
 export const BackButton = styled.button`
@@ -58,15 +59,10 @@ export const IconWrap = styled(AppIconWrapper)`
   }
 `;
 
-export const Title = styled.h1`
-  font-size: 1.6rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  margin: 0;
-  color: ${({ theme }) => theme.colors.textDark};
-`;
+export const Title = PageHeading
 
 export const Intro = styled.p`
-  font-size: 1rem;
+  font-size: ${({ theme }) => theme.font.size.md};
   color: ${({ theme }) => theme.colors.textSecondary};
   margin-bottom: 2rem;
 `;
@@ -86,15 +82,10 @@ export const Section = styled.section`
   }
 `;
 
-export const SectionTitle = styled.h2`
-  font-size: 1.1rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.75rem;
-`;
+export const SectionTitle = SectionHeading
 
 export const Paragraph = styled.p`
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   color: ${({ theme }) => theme.colors.textSecondary};
   line-height: 1.6;
   margin-bottom: 0.85rem;

@@ -8,7 +8,7 @@ import {
 } from './market.js'
 import { getCategoryUrlSlug, resolveCategoryBySlug } from './categoryIcons.js'
 import { buildProductRoute, productMatchesSlug } from './productId.js'
-import { CITY_PATH_PREFIX, HUB_PATH_PREFIX, isDisclaimerPath, getDisclaimerPath, isFeedbackPath, getFeedbackPath } from '../constants/routeLocales.js'
+import { CITY_PATH_PREFIX, HUB_PATH_PREFIX, isDisclaimerPath, getDisclaimerPath, isFeedbackPath, getFeedbackPath, isGuidePath, getGuidePath } from '../constants/routeLocales.js'
 import { buildHubIndexRoute, buildHubRoute, findHubBySlug } from './hubRoutes.js'
 
 // Re-localizes the current pathname for `targetLanguage` - swaps the
@@ -22,6 +22,7 @@ import { buildHubIndexRoute, buildHubRoute, findHubBySlug } from './hubRoutes.js
 export function translatePathForLanguage(pathname, rows, targetLanguage, hubs = []) {
   if (isDisclaimerPath(pathname)) return getDisclaimerPath(targetLanguage)
   if (isFeedbackPath(pathname)) return getFeedbackPath(targetLanguage)
+  if (isGuidePath(pathname)) return getGuidePath(targetLanguage)
 
   const segments = pathname.split('/').filter(Boolean)
   if (segments.length === 0) return null

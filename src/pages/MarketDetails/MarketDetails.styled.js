@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { PageHeading } from '../../styles/Headings.styled.js'
 import { AppIconWrapper } from '../../styles/Card.styled.js'
 
 export const StatusSection = styled.div`
@@ -43,20 +44,15 @@ export const TitleGroup = styled.div`
   min-width: 0;
 `
 
-export const MarketTitle = styled.h1`
-  font-size: 1.6rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  margin: 0;
-  color: ${({ theme }) => theme.colors.textDark};
-`
+export const MarketTitle = PageHeading
 
 export const KvantasIntro = styled.p`
   margin: 0.35rem 0 0;
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   color: ${({ theme }) => theme.colors.textMuted};
 `
 
 export const CityLabel = styled.span`
-  font-size: 0.95rem;
+  font-size: ${({ theme }) => theme.font.size.body};
   color: ${({ theme }) => theme.colors.textMuted};
 `

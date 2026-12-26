@@ -11,6 +11,7 @@ import { translateDataValue } from '../../utils/translateValue.js'
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx'
 import GlobalFilterBar from '../../components/FilterBar/GlobalFilterBar.jsx'
 import NotFound from '../NotFound/NotFound.jsx'
+import { rowDay, formatDay, getReference, isFreshRow } from '../../data/freshness.js'
 import {
   StatusSection,
   PageHeader,
@@ -19,20 +20,29 @@ import {
   MarketTileLink,
   MarketTileCard,
   MarketTileName,
+  MarketTileMeta,
 } from './CityDetails.styled.js'
 
 // Every distinct named market within the resolved city (e.g. Beograd's
 // Kalenić/Skadarlija/Kvantaška pijaca), each becoming its own card that
-// drills into /grad/:citySlug/:marketSlug (see MarketDetails).
+// drills into /grad/:citySlug/:marketSlug (see MarketDetails): with the number of
+// products it has prices for and the date of its latest data.
 function useCityMarkets(rows, grad) {
   return useMemo(() => {
     if (!grad) return []
-    const seen = new Set()
+    // Only products with FRESH data count (data/freshness.js); the date is the newest record.
+    const reference = getReference(rows)
+    const seen = new Map()
     for (const row of rows) {
       const parsed = parseMesto(row.Mesto)
-      if (parsed.grad === grad) seen.add(parsed.pijaca)
+      if (parsed.grad !== grad) continue
+      if (!seen.has(parsed.pijaca)) seen.set(parsed.pijaca, { products: new Set(), day: null })
+      const entry = seen.get(parsed.pijaca)
+      if (isFreshRow(row, reference)) entry.products.add(row.Proizvod)
+      const day = rowDay(row)
+      if (day !== null && (entry.day === null || day > entry.day)) entry.day = day
     }
-    return Array.from(seen).sort((a, b) => a.localeCompare(b))
+    return Array.from(seen, ([pijaca, { products, day }]) => ({ pijaca, count: products.size, lastDate: day === null ? '' : formatDay(day) })).sort((a, b) => a.pijaca.localeCompare(b.pijaca))
   }, [rows, grad])
 }
 
@@ -91,11 +101,13 @@ function CityDetails({ rows, loading, error }) {
         </PageHeader>
 
         <Row className="g-3">
-          {markets.map((pijaca) => (
+          {markets.map(({ pijaca, count, lastDate }) => (
             <Col key={pijaca} xs={12} sm={6} md={4} lg={3}>
               <MarketTileLink to={buildMarketRoute(grad, pijaca, i18n.language)}>
                 <MarketTileCard>
                   <MarketTileName>{translateDataValue(t, 'pijaca', pijaca)}</MarketTileName>
+                  <MarketTileMeta>{count > 0 ? t('cityDetails.productCount', { count }) : t('cityDetails.noCurrentData')}</MarketTileMeta>
+                  {lastDate && <MarketTileMeta>{t(count > 0 ? 'cityDetails.lastData' : 'cityDetails.lastDataOld', { date: lastDate })}</MarketTileMeta>}
                 </MarketTileCard>
               </MarketTileLink>
             </Col>

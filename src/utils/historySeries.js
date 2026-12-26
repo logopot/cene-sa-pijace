@@ -1,6 +1,8 @@
 import { parseMesto } from './market.js'
 import { getRowTime, getRowLabel } from './week.js'
 import { FRESH_DAYS_JKP, FRESH_WEEKS_STIPS } from '../data/freshness.js'
+import { weightClassOf, originOf, standardRows } from './offers.js'
+import { getAveragePrice, hasPrice } from './price.js'
 
 // The price-history chart of a product page draws the prices of the market the page
 // is about (the "selected" series) and, for comparison, those of the wholesale
@@ -37,10 +39,22 @@ export function segmentIndices(indices, times, kind) {
   return segments
 }
 
-function average(values) {
-  const valid = values.filter((value) => value !== null && value !== undefined && value !== '' && !Number.isNaN(Number(value)))
-  if (valid.length === 0) return null
-  return valid.reduce((sum, value) => sum + Number(value), 0) / valid.length
+// The price of ONE published row: STIPS - its most common price (else the middle of its range);
+// JKP - the middle of its published range (or its one price). Never a mean of several rows.
+export function pointPrice(row) {
+  if (row.Source && hasPrice(row.CenaMin) && hasPrice(row.CenaMax)) return (row.CenaMin + row.CenaMax) / 2
+  return getAveragePrice(row)
+}
+
+// The row a market stands for in one week of one section (product group, variety, weight
+// class): the standard packaging, the domestic offer (an import only when there is no
+// domestic one) - and, when the source still published several such rows, the first of
+// them. A point of the chart is that row's price: nothing is ever averaged or merged.
+export function historyRowOf(rows) {
+  const used = standardRows(rows)
+  const domestic = used.filter((row) => originOf(row).type === 'domestic')
+  const pool = domestic.length > 0 ? domestic : used
+  return pool.find((row) => pointPrice(row) !== null) ?? null
 }
 
 // STIPS rows carry no Source; every row with one is from a JKP/municipal archive.
@@ -60,17 +74,28 @@ export function formatSeriesLabel(marketName, kind) {
 //            selected market's series first. The reference series exists only when
 //            the selected market is not itself the wholesale market and the city
 //            has data for it.
-//   history  one point per reporting time: { time, weekLabel, [key]: average price }
+//   history  one point per reporting time: { time, weekLabel, [key]: the price of one published row }
 // A market's rows are split by their own Source only if it ever has two (a market
 // listed by two sources shows two lines, each named for its source).
 export function buildHistorySeries(rows, grad, pijaca) {
+  // A market that publishes several weight classes (Tovljenici: 80-120 kg and over 120 kg)
+  // gets one line per class - a class is never averaged with another - and no reference
+  // line (the wholesale market's classes would not line up with it).
+  const classes = new Map()
+  for (const row of rows) {
+    const parsed = parseMesto(row.Mesto)
+    const cls = weightClassOf(row)
+    if (cls && parsed.grad === grad && parsed.pijaca === pijaca) classes.set(cls.key, cls)
+  }
+  const splitClasses = classes.size > 1
+
   const inMarket = (row, market) => {
     const parsed = parseMesto(row.Mesto)
     return parsed.grad === grad && parsed.pijaca === market
   }
   const groups = [
     { role: 'selected', pijaca, rows: rows.filter((row) => inMarket(row, pijaca)) },
-    ...(pijaca !== REFERENCE_MARKET ? [{ role: 'reference', pijaca: REFERENCE_MARKET, rows: rows.filter((row) => inMarket(row, REFERENCE_MARKET)) }] : []),
+    ...(pijaca !== REFERENCE_MARKET && !splitClasses ? [{ role: 'reference', pijaca: REFERENCE_MARKET, rows: rows.filter((row) => inMarket(row, REFERENCE_MARKET)) }] : []),
   ]
 
   const series = []
@@ -81,14 +106,16 @@ export function buildHistorySeries(rows, grad, pijaca) {
       const time = getRowTime(row)
       if (time === null) continue
       const source = row.Source || 'STIPS'
-      const key = `${group.role}|${source}`
+      const cls = splitClasses ? weightClassOf(row) : null
+      if (splitClasses && !cls) continue
+      const key = `${group.role}|${source}${cls ? `|${cls.key}` : ''}`
       if (!keys.has(key)) {
-        keys.set(key, { key, role: group.role, pijaca: group.pijaca, source, kind: seriesKindOf(row.Source) })
+        keys.set(key, { key, role: group.role, pijaca: group.pijaca, source, kind: seriesKindOf(row.Source), ...(cls ? { cls } : {}) })
       }
       if (!weeks.has(time)) weeks.set(time, { time, weekLabel: getRowLabel(row), values: new Map() })
       const bucket = weeks.get(time)
       if (!bucket.values.has(key)) bucket.values.set(key, [])
-      bucket.values.get(key).push(row.CenaDom)
+      bucket.values.get(key).push(row)
     }
     series.push(...keys.values())
   }
@@ -98,7 +125,7 @@ export function buildHistorySeries(rows, grad, pijaca) {
     .map(({ time, weekLabel, values }) => ({
       time,
       weekLabel,
-      ...Object.fromEntries(Array.from(values, ([key, prices]) => [key, average(prices)])),
+      ...Object.fromEntries(Array.from(values, ([key, bucketRows]) => [key, (() => { const row = historyRowOf(bucketRows); return row ? pointPrice(row) : null })()])),
     }))
 
   addSegments(series, history)

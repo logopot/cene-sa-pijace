@@ -4,9 +4,11 @@ import { useLocation, useParams } from 'react-router-dom'
 import { Alert, Container } from 'react-bootstrap'
 import SEO from '../../components/SEO/SEO.jsx'
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx'
+import GlobalFilterBar from '../../components/FilterBar/GlobalFilterBar.jsx'
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton.jsx'
 import PriceHistoryChart from '../../components/PriceHistoryChart/PriceHistoryChart.jsx'
 import TermNote from '../../components/TermNote/TermNote.jsx'
+import TermHelp from '../../components/TermHelp/TermHelp.jsx'
 import NotFound from '../NotFound/NotFound.jsx'
 import { HubsContext, HubsRefreshContext } from '../../context/hubsContext.js'
 import { wasServedWithContent } from '../../utils/snapshot.js'
@@ -15,11 +17,21 @@ import { SITE_URL } from '../../constants/seo.js'
 import { theme } from '../../styles/theme.js'
 import { translateDataValue } from '../../utils/translateValue.js'
 import { findHubBySlug, buildHubRoute } from '../../utils/hubRoutes.js'
-import { buildHubView, hubFactsOf, hubName } from '../../utils/hubView.js'
+import { buildHubView, hubFactsOf, hubName, collapseRows, FRESH_PLACES_SHOWN, FRESH_PLACES_SHOWN_PHONE } from '../../utils/hubView.js'
+import { getCategoryIconBySlug } from '../../utils/categoryIcons.js'
 import { buildBreadcrumbJsonLd } from '../../utils/hubJsonLd.js'
 import { hubCopy } from '../../utils/seoCopy.js'
 import {
   Title,
+  TitleRow,
+  IconWrap,
+  SectionNav,
+  SectionNavLink,
+  TermLegend,
+  TermItem,
+  AnchorSection,
+  ToggleRow,
+  ToggleButton,
   Section,
   SectionTitle,
   Lead,
@@ -54,6 +66,19 @@ function ProductHub({ loading }) {
   const { pathname } = useLocation()
   const entry = useMemo(() => findHubBySlug(hubs, hubSlug), [hubs, hubSlug])
   const [result, setResult] = useState({ slug: null, data: null, failed: false })
+  // Per section: which hidden rows are shown ('more' = the other fresh places, 'older' = older prices).
+  const [shown, setShown] = useState({})
+  // Under 600px the table opens with 5 places instead of 10 (decided after mount: the served HTML has all rows).
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 599.98px)')
+    const update = () => setPhone(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  const placesShown = phone ? FRESH_PLACES_SHOWN_PHONE : FRESH_PLACES_SHOWN
+  const toggle = (key, level) => setShown((current) => ({ ...current, [key]: { ...current[key], [level]: !current[key]?.[level] } }))
 
   useEffect(() => {
     if (!entry) return undefined
@@ -128,14 +153,22 @@ function ProductHub({ loading }) {
   })
   const url = `${SITE_URL}${buildHubRoute(hub, lang)}`
   const jsonLd = buildBreadcrumbJsonLd(view.breadcrumbs.map(({ label, href }) => ({ label, url: `${SITE_URL}${href === '/' ? '' : href}` })))
+  const CategoryIcon = getCategoryIconBySlug(hub.category)
   const chart = view.chart && { ...view.chart, series: view.chart.series.map((line, index) => ({ ...line, color: LINE_COLORS[index % LINE_COLORS.length] })) }
 
   return (
     <>
       <SEO title={copy.title} description={copy.description} url={url} jsonLd={jsonLd} noindex={lang === 'en'} follow />
+      <GlobalFilterBar />
       <Container>
         <Breadcrumbs items={view.breadcrumbs.map(({ label, href }, index) => (index === view.breadcrumbs.length - 1 ? { label } : { label, to: href }))} />
-        <Title>{view.h1}</Title>
+        <TitleRow>
+          <IconWrap>
+            {/* eslint-disable-next-line react-hooks/static-components -- stable module-level icon reference */}
+            <CategoryIcon />
+          </IconWrap>
+          <Title>{view.h1}</Title>
+        </TitleRow>
         {view.staleNote && <Meta>{view.staleNote}</Meta>}
         {view.intro && <Lead>{view.intro}</Lead>}
         {view.introTable && (
@@ -165,12 +198,33 @@ function ProductHub({ loading }) {
             <Lead>{view.introFooter}</Lead>
           </>
         )}
+        <TermLegend>
+          {['common', 'range', 'median'].map((term) => (
+            <TermItem key={term}>
+              {t(`termHelp.terms.${term}`)}
+              <TermHelp term={term} />
+            </TermItem>
+          ))}
+        </TermLegend>
         {view.method && <Meta>{view.method}</Meta>}
         {view.synonyms && <Meta>{view.synonyms}</Meta>}
         {view.showsTovljenici && <TermNote>{t('marketDetails.tovljeniciNote')}</TermNote>}
 
-        {view.sections.map((section) => (
-          <Section key={section.key}>
+        {view.sectionNav.length > 0 && (
+          <SectionNav aria-label={t('productHub.sectionNav')}>
+            {view.sectionNav.map((item) => (
+              <SectionNavLink key={item.id} href={`#${item.id}`}>
+                {item.label}
+              </SectionNavLink>
+            ))}
+          </SectionNav>
+        )}
+
+        {view.sections.map((section, sectionIndex) => {
+          const collapsed = collapseRows(section.table.rows, placesShown)
+          const open = shown[section.key] ?? {}
+          return (
+          <AnchorSection key={section.key} id={`section-${sectionIndex}`}>
             {section.heading && <SectionTitle>{section.heading}</SectionTitle>}
             {section.paragraph && <Lead>{section.paragraph}</Lead>}
             {section.kinds.length > 0 && (
@@ -190,8 +244,8 @@ function ProductHub({ loading }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {section.table.rows.map((row, rowIndex) => (
-                    <Row key={`${row.href}-${rowIndex}`} $stale={row.stale || row.extra}>
+                  {collapsed.items.map(({ row, level }, rowIndex) => (
+                    <Row key={`${row.href}-${rowIndex}`} $stale={row.stale || row.extra} $hidden={level !== 0 && !open[level]}>
                       {row.cells.map((cell, index) => (
                         <td
                           key={section.table.keys[index]}
@@ -214,8 +268,23 @@ function ProductHub({ loading }) {
                 </tbody>
               </Table>
             </TableWrap>
-          </Section>
-        ))}
+            {collapsed.collapsible && (
+              <ToggleRow>
+                {collapsed.freshPlaces > placesShown && (
+                  <ToggleButton type="button" aria-expanded={Boolean(open.more)} onClick={() => toggle(section.key, 'more')}>
+                    {open.more ? t('productHub.showFewer') : t('productHub.showAllPlaces', { count: collapsed.freshPlaces })}
+                  </ToggleButton>
+                )}
+                {collapsed.olderPlaces > 0 && (
+                  <ToggleButton type="button" aria-expanded={Boolean(open.older)} onClick={() => toggle(section.key, 'older')}>
+                    {open.older ? t('productHub.hideOlder') : t('productHub.showOlder', { count: collapsed.olderPlaces })}
+                  </ToggleButton>
+                )}
+              </ToggleRow>
+            )}
+          </AnchorSection>
+          )
+        })}
 
         {view.excludedNote && <Fine>{view.excludedNote}</Fine>}
 

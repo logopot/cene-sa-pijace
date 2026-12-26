@@ -397,7 +397,7 @@ const spanText = (min, max) => (Math.round(min) === Math.round(max) ? whole(min)
 //            varieties, markets
 // plus unit, sources, dateFrom, dateTo - or, when stale, lastDate and the last price.
 export function hubCopy(lang, facts) {
-  const { name, gen, kindLabel = '', mode = 'main', median, min, max, markets, unit, parts = [], varieties = 0, sources = [], dateFrom, dateTo, stale, lastDate } = facts
+  const { name, gen, kindLabel = '', mode = 'main', median, min, max, markets, unit, parts = [], varieties = 0, sources = [], dateFrom, dateTo, stale, lastDate, few = false } = facts
   const subject = facts.subject || name
   const en = lang === 'en'
   const title = fit(
@@ -426,15 +426,22 @@ export function hubCopy(lang, facts) {
   const u = priceUnit(unit)
   let body
   if (mode === 'classes') {
-    const list = parts.map((part) => `${part.label} ${whole(part.median)}`).join(', ')
+    const list = parts.map((part) => `${part.label} ${typeof part.median === 'string' ? part.median : whole(part.median)}`).join(', ')
     const kind = kindLabel ? `, ${kindLabel}` : ''
+    // With fewer than three markets in a class the figure is a published price, not a median.
     body = en
-      ? `${subject}${kind}: ${list} ${u} (medians), number of markets: ${markets}.`
-      : `${subject}${kind}: ${list} ${u} (medijane), broj mesta: ${markets}.`
+      ? `${subject}${kind}: ${list} ${u}${few ? '' : ' (medians)'}, number of markets: ${markets}.`
+      : `${subject}${kind}: ${list} ${u}${few ? '' : ' (medijane)'}, broj mesta: ${markets}.`
   } else if (mode === 'range') {
     body = en
-      ? `${subject}: medians by variety from ${whole(min)} to ${whole(max)} ${u}, number of markets: ${markets}.`
-      : `${subject}: medijane po sortama od ${whole(min)} do ${whole(max)} ${u}, broj mesta: ${markets}.`
+      ? `${subject}: ${few ? 'prices' : 'medians'} by variety from ${whole(min)} to ${whole(max)} ${u}, number of markets: ${markets}.`
+      : `${subject}: ${few ? 'cene' : 'medijane'} po sortama od ${whole(min)} do ${whole(max)} ${u}, broj mesta: ${markets}.`
+  } else if (few) {
+    // One or two markets: the published price (or range) and the number of markets, no median.
+    const kind = kindLabel ? `, ${kindLabel}` : ''
+    body = en
+      ? `${subject}${kind}: ${spanText(min, max)} ${u} (${placesText(lang, markets)}).`
+      : `${subject}${kind}: ${spanText(min, max)} ${u} (${placesText(lang, markets)}).`
   } else {
     const kind = kindLabel ? `, ${kindLabel}` : ''
     body = en
@@ -444,6 +451,9 @@ export function hubCopy(lang, facts) {
   void varieties
   return { title, description: fit([`${body}${tail(true)}`, `${body}${tail(false)}`, body], DESCRIPTION_MAX) }
 }
+
+// "1 mesto", "2 mesta" / "1 market", "2 markets"
+export const placesText = (lang, count) => (lang === 'en' ? `${count} ${count === 1 ? 'market' : 'markets'}` : `${count} ${count === 1 ? 'mesto' : 'mesta'}`)
 
 // /cena and /price
 export function hubIndexCopy(lang) {
@@ -488,6 +498,7 @@ export function manifestEntryCopy(entry) {
       kindLabel: entry.kl,
       mode: entry.mo,
       parts: (entry.pt ?? []).map(([label, median]) => ({ label, median })),
+      few: Boolean(entry.fw),
       varieties: entry.vc,
       median: entry.md,
       min: entry.mn,

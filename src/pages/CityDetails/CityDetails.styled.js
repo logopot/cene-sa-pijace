@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { PageHeading } from '../../styles/Headings.styled.js'
 import { Link } from 'react-router-dom'
 import { Card } from 'react-bootstrap'
 import { AppIconWrapper } from '../../styles/Card.styled.js'
@@ -40,12 +41,7 @@ export const IconWrap = styled(AppIconWrapper)`
   }
 `
 
-export const CityTitle = styled.h1`
-  font-size: 1.6rem;
-  font-weight: ${({ theme }) => theme.font.weight.bold};
-  margin: 0;
-  color: ${({ theme }) => theme.colors.textDark};
-`
+export const CityTitle = PageHeading
 
 export const MarketTileLink = styled(Link)`
   display: block;
@@ -78,7 +74,12 @@ export const MarketTileCard = styled(Card)`
 `
 
 export const MarketTileName = styled.span`
-  font-size: 1.05rem;
+  font-size: ${({ theme }) => theme.font.size.md};
   font-weight: ${({ theme }) => theme.font.weight.bold};
   color: ${({ theme }) => theme.colors.primaryGreen};
+`
+
+export const MarketTileMeta = styled.span`
+  font-size: ${({ theme }) => theme.font.size.sm};
+  color: ${({ theme }) => theme.colors.textSecondary};
 `

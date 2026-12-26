@@ -13,6 +13,8 @@ import { theme } from '../styles/theme.js'
 // vertically, so this budget needs to clear that with room to spare.
 export const ROTATED_AXIS_HEIGHT = Number.parseInt(theme.spacing.xxl, 10)
 export const ROTATED_AXIS_MARGIN_BOTTOM = Number.parseInt(theme.spacing.xl, 10) * 2
+// A chart whose rotated labels are short (dates) needs no overflow budget under its axis.
+export const DATE_AXIS_MARGIN_BOTTOM = Number.parseInt(theme.spacing.xs, 10)
 
 // Recharts clones this element and injects x/y/payload itself, so it can't be
 // a styled-component (no props.theme context) - it reads theme directly, same

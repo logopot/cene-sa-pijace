@@ -5,7 +5,7 @@
 // the request path, only here at build time.
 import { parseMesto, buildCityRoute, buildMarketRoute, buildMarketCategoryRoute } from '../src/utils/market.js'
 import { getCategoryUrlSlug } from '../src/utils/categoryIcons.js'
-import { DISCLAIMER_PATH, FEEDBACK_PATH } from '../src/constants/routeLocales.js'
+import { DISCLAIMER_PATH, FEEDBACK_PATH, GUIDE_PATH } from '../src/constants/routeLocales.js'
 import { pathToFileURL } from 'node:url'
 import {
   translateDataValue,
@@ -79,6 +79,7 @@ function addHubEntries(entries, addToGroup, { rows, latestRows, reference }) {
           sj: facts.subject,
           ...(facts.kindLabel && { kl: facts.kindLabel }),
           ...(facts.median !== null && { md: facts.median }),
+          ...(facts.few && { fw: 1 }),
           ...(facts.parts && { pt: facts.parts.map((part) => [part.label, part.median]) }),
           ...(facts.varieties && { vc: facts.varieties }),
           mn: facts.min,
@@ -101,6 +102,9 @@ export function buildStaticEntries() {
   entries['/'] = { type: 'home' }
   for (const lang of SUPPORTED_LANGUAGES) {
     entries[DISCLAIMER_PATH[lang]] = { type: 'disclaimer', lang }
+    // "How to read the prices": the Serbian page is indexable and in the sitemap; the English twin is
+    // noindex,follow, out of the sitemap and in no hreflang group (as the English /price pages).
+    entries[GUIDE_PATH[lang]] = { type: 'guide', lang, ...ENGLISH_HUB_ROBOTS[lang] }
     // The suggestions form: a known route (200, real page) but noindex, so it
     // is kept out of sitemap.xml, and never part of a hreflang group.
     entries[FEEDBACK_PATH[lang]] = { type: 'feedback', lang, noindex: 1 }
@@ -431,7 +435,7 @@ export function buildSitemap(entries) {
   const urls = Object.entries(entries)
     .filter(([routePath, entry]) => isOwnCanonical(routePath, entry) && !entry.noindex)
     .map(([routePath, entry]) => {
-      const priority = entry.type === 'home' ? '1.0' : entry.type === 'disclaimer' ? '0.2' : '0.6'
+      const priority = entry.type === 'home' ? '1.0' : entry.type === 'disclaimer' ? '0.2' : entry.type === 'guide' ? '0.5' : '0.6'
       return `  <url><loc>${SITE_URL}${routePath}</loc><lastmod>${today}</lastmod><priority>${priority}</priority></url>`
     })
   return `<?xml version="1.0" encoding="UTF-8"?>

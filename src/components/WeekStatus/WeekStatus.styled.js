@@ -14,7 +14,7 @@ export const StatusBadge = styled.div`
   border-radius: ${({ theme }) => theme.radius.md};
   background-color: ${({ theme }) => theme.colors.borderLight};
   color: ${({ theme }) => theme.colors.textSecondary};
-  font-size: 0.85rem;
+  font-size: ${({ theme }) => theme.font.size.sm};
   font-weight: 500;
   letter-spacing: 0.01em;
 

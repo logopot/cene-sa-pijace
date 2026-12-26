@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from "react-i18next";
 import { Container } from "react-bootstrap";
 import LogopotLogo from "../LogopotLogo/LogopotLogo.jsx";
-import { getDisclaimerPath, getFeedbackPath } from "../../constants/routeLocales.js";
+import { getDisclaimerPath, getFeedbackPath, getGuidePath } from "../../constants/routeLocales.js";
 import { withFallback } from "../../utils/feedbackText.js";
 import {
   StyledFooter,
@@ -55,6 +55,11 @@ function Footer() {
                 <li>
                   <FooterRouteLink to={disclaimerPath}>
                     {t("footer.disclaimerLink")}
+                  </FooterRouteLink>
+                </li>
+                <li>
+                  <FooterRouteLink to={getGuidePath(i18n.language)}>
+                    {t("footer.guideLink")}
                   </FooterRouteLink>
                 </li>
                 <li>

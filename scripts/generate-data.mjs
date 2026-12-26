@@ -28,10 +28,14 @@ import { getAveragePrice } from '../src/utils/price.js'
 import { isKvantaskaMarket } from '../src/utils/seoCopy.js'
 import { marketGroupOf } from '../src/utils/seoFacts.js'
 import { TOVLJENICI } from '../src/data/livestockTerms.js'
-import { computeCityComparison, buildProductJsonLd } from '../src/utils/productJsonLd.js'
+import { buildProductJsonLd } from '../src/utils/productJsonLd.js'
+import { makeSectionOf, pageTargetOf, computeCityComparisons } from '../src/utils/comparison.js'
+import { getGuidePath } from '../src/constants/routeLocales.js'
+import { GUIDE_SECTIONS } from '../src/constants/guide.js'
+import { marketKindOf, hubSummary } from '../src/utils/productHub.js'
 
 // Bump when the shape of a data file changes without its content changing.
-const DATA_FORMAT = 2
+const DATA_FORMAT = 3
 import { analyzeWeeklyDrops } from '../src/utils/weeklyDrops.js'
 import { applySourcePreference, describeSourcePreference } from '../src/data/sourcePreference.js'
 import { computeReference, referenceAgeDays, isFreshRow, STALE_REFERENCE_WARN_DAYS } from '../src/data/freshness.js'
@@ -47,6 +51,7 @@ import {
   getFamilySlug,
 } from './lib/dataset.mjs'
 import { computeHubs, hubListEntry, indexRawRows, verifyHubView } from './lib/hubs.mjs'
+import { verifyHistory } from './lib/historyCheck.mjs'
 import { buildHubView, buildHubIndexView } from '../src/utils/hubView.js'
 import { buildHomeHubLinks } from '../src/utils/homeHubLinks.js'
 import { buildHubRoute, buildHubIndexRoute, findHubByProductName } from '../src/utils/hubRoutes.js'
@@ -60,6 +65,7 @@ import {
   renderHome,
   renderHub,
   renderHubIndex,
+  renderGuide,
   renderCity,
   renderMarket,
   renderCategory,
@@ -216,9 +222,19 @@ function buildSnapshots(latestRows, reference, hubData, sourceIndex) {
     rowsByBase.get(base).push(row)
   }
   const cityComparisonByBase = new Map()
-  const cityComparisonFor = (base) => {
-    if (!cityComparisonByBase.has(base)) cityComparisonByBase.set(base, computeCityComparison(rowsByBase.get(base) ?? [], isFresh))
-    return cityComparisonByBase.get(base)
+  // The cities' prices of the page's own section (same group, variant, unit and weight
+  // class) among the markets of its kind - the same numbers the page itself computes.
+  const sectionOf = makeSectionOf(hubData.list)
+  const cityComparisonFor = (base, row) => {
+    if (!row) return []
+    const target = pageTargetOf(sectionOf, row)
+    const kind = marketKindOf(row.Mesto)
+    const key = `${base}|${kind}|${target.group}|${target.variant}|${sectionOf(row).key}`
+    if (!cityComparisonByBase.has(key)) {
+      const sections = computeCityComparisons(rowsByBase.get(base) ?? [], { isFresh, sectionOf, kind, target })
+      cityComparisonByBase.set(key, sections.find((section) => section.key === sectionOf(row).key)?.entries ?? [])
+    }
+    return cityComparisonByBase.get(key)
   }
 
   for (const lang of SUPPORTED_LANGUAGES) {
@@ -310,7 +326,7 @@ function buildSnapshots(latestRows, reference, hubData, sourceIndex) {
       if (!jsonLdByPath.has(route)) {
         jsonLdByPath.set(
           route,
-          stale ? null : buildProductJsonLd({ name, category: kategorija, cityComparison: cityComparisonFor(base) }),
+          stale ? null : buildProductJsonLd({ name, category: kategorija, cityComparison: cityComparisonFor(base, shown) }),
         )
       }
 
@@ -346,8 +362,20 @@ function buildSnapshots(latestRows, reference, hubData, sourceIndex) {
       const jsonLd = buildBreadcrumbJsonLd(view.breadcrumbs.map(({ label, href }) => ({ label, url: `${SITE_URL}${href === '/' ? '' : href}` })))
       emit(buildHubRoute(hub, lang), renderHub({ lang, view, jsonLd, termNote: view.showsTovljenici ? tr(lang, 'marketDetails.tovljeniciNote') : '' }))
     }
+    emit(
+      getGuidePath(lang),
+      renderGuide({
+        lang,
+        title: tr(lang, 'guide.title'),
+        intro: tr(lang, 'guide.intro'),
+        sections: GUIDE_SECTIONS.map(({ id, more }) => ({
+          title: tr(lang, `guide.sections.${id}.title`),
+          paragraphs: [tr(lang, `guide.sections.${id}.body`), ...(more ? [tr(lang, `guide.sections.${id}.more`)] : [])],
+        })),
+      }),
+    )
     if (hubData.list.length > 0) {
-      const view = buildHubIndexView({ lang, hubs: hubData.list, tr: trl })
+      const view = buildHubIndexView({ lang, hubs: hubData.list, tr: trl, dv })
       const jsonLd = buildBreadcrumbJsonLd(view.breadcrumbs.map(({ label, href }) => ({ label, url: `${SITE_URL}${href === '/' ? '' : href}` })))
       emit(buildHubIndexRoute(lang), renderHubIndex({ lang, view, jsonLd }))
     }
@@ -388,7 +416,7 @@ async function main() {
   }
   const hubResult = computeHubs({ allRows, latestRows, reference })
   for (const hub of hubResult.added) console.warn(`[generate-data] WARNING: "${hub.names[0]}" is in no group of src/data/productHubs.js - made its own group "${hub.slug}"`)
-  const hubData = { ...hubResult, list: hubResult.hubs.map(hubListEntry) }
+  const hubData = { ...hubResult, list: hubResult.hubs.map((hub) => ({ ...hubListEntry(hub), summary: hubSummary(hubResult.models.get(hub.slug)) })) }
   console.log(`[generate-data] product hubs: ${hubData.hubs.length} pages (${hubResult.skipped.length} groups below the market threshold)`)
   const latestPayload = encodeRows(latestRows, LATEST_COLUMNS)
   // The version is in the URL of every data file (src/services/dataService.js), so it must change
@@ -418,6 +446,13 @@ async function main() {
     productFamilies: families.size,
   })
 
+  // Every point of every price-history chart is one published price (never a mean of varieties).
+  const historyVerdict = verifyHistory({ rows: allRows, hubs: hubData.list })
+  console.log(`[generate-data] history chart points compared with the source: ${historyVerdict.checked}, differing: ${historyVerdict.problems.length} (${historyVerdict.ambiguous} points where the source lists several prices for one market, week and variety)`)
+  if (historyVerdict.problems.length > 0) {
+    for (const problem of historyVerdict.problems.slice(0, 20)) console.error(`[generate-data] ${problem}`)
+    throw new Error(`${historyVerdict.problems.length} history chart points are not a published price - refusing to build`)
+  }
   const snapshots = buildSnapshots(latestRows, reference, hubData, sourceIndex)
 
   console.log(

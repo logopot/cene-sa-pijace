@@ -30,9 +30,12 @@ export function computeHubs({ allRows, latestRows, reference }) {
 // The short entry of a group in latest.json's "hubs" list (links, the product page's
 // "price in all cities" link, the index): no variants, no history.
 export function hubListEntry(hub) {
-  const { slug, slugEn, sr, en, gen, category, names, variants } = hub
+  const { slug, slugEn, sr, en, gen, category, names, variants, synonyms } = hub
   const all = Array.from(new Set([...names, ...(variants ?? []).flatMap((variant) => variant.names)]))
-  return { slug, slugEn, sr, en, ...(gen ? { gen } : {}), category, names: all }
+  // name -> variant key, for the groups that have variants (white / red potatoes): the product
+  // page compares only the same variant.
+  const variantByName = variants?.length ? Object.fromEntries(variants.flatMap((variant) => variant.names.map((name) => [name, variant.key]))) : null
+  return { slug, slugEn, sr, en, ...(gen ? { gen } : {}), category, names: all, ...(synonyms ? { synonyms } : {}), ...(variantByName ? { variantByName } : {}) }
 }
 
 // ---- the check against the source ----------------------------------------------------

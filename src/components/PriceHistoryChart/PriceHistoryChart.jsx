@@ -15,9 +15,10 @@ import {
   YAxis,
 } from 'recharts'
 import { theme } from '../../styles/theme.js'
-import { ROTATED_AXIS_HEIGHT, ROTATED_AXIS_MARGIN_BOTTOM, RotatedAxisTick } from '../../utils/chartAxisTick.js'
+import { ROTATED_AXIS_HEIGHT, DATE_AXIS_MARGIN_BOTTOM, RotatedAxisTick } from '../../utils/chartAxisTick.js'
 import { translateDataValue } from '../../utils/translateValue.js'
 import { formatSeriesLabel, locateCursor, selectHoverPoints, showsReferenceLine } from '../../utils/historySeries.js'
+import { priceText } from '../../utils/priceText.js'
 import { chartDefault } from '../../constants/chartText.js'
 import {
   ChartWrap,
@@ -48,15 +49,20 @@ function getSourceColor(source) {
 // under the chart ("the green line ...") is always true. One line: its source's
 // color, as before. A line is named "{market} ({source})", the market as the rest
 // of the site names it (translated like the page title and the cards).
-function buildSeries(series, t) {
+// One line per weight class: each class its own colour.
+const CLASS_COLORS = [theme.colors.jkpBlue, theme.colors.chartSourceOrange, theme.colors.chartSourcePurple, theme.colors.primaryGreen]
+
+function buildSeries(series, t, language) {
   const two = showsReferenceLine(series)
+  const classKeys = Array.from(new Set(series.filter((entry) => entry.cls).map((entry) => entry.cls.key)))
   return series.map((entry) => ({
     key: entry.key,
     segments: entry.segments ?? [],
+    unit: entry.unit,
     // A line may bring its own name and color (the product-for-all-of-Serbia pages draw
     // lines that are neither a market nor a source).
-    label: entry.label ?? formatSeriesLabel(translateDataValue(t, 'pijaca', entry.pijaca), entry.kind),
-    color: entry.color ?? (two ? (entry.role === 'reference' ? theme.colors.primaryGreen : theme.colors.jkpBlue) : getSourceColor(entry.source)),
+    label: entry.label ?? `${formatSeriesLabel(translateDataValue(t, 'pijaca', entry.pijaca), entry.kind)}${entry.cls ? ` · ${language === 'en' ? entry.cls.en : entry.cls.sr}` : ''}`,
+    color: entry.color ?? (entry.cls ? CLASS_COLORS[classKeys.indexOf(entry.cls.key) % CLASS_COLORS.length] : two ? (entry.role === 'reference' ? theme.colors.primaryGreen : theme.colors.jkpBlue) : getSourceColor(entry.source)),
   }))
 }
 
@@ -72,7 +78,7 @@ const TOOLTIP_ROW_HEIGHT = 26
 const TOOLTIP_BASE_HEIGHT = 56
 const TOOLTIP_GAP = 14
 
-function HoverLayer({ series, hover, scalesRef, data }) {
+function HoverLayer({ series, hover, scalesRef, data, unit }) {
   const { t } = useTranslation()
   const chartWidth = useChartWidth()
   const chartHeight = useChartHeight()
@@ -118,7 +124,7 @@ function HoverLayer({ series, hover, scalesRef, data }) {
                   <TooltipSeriesName>{byKey.get(point.key).label}</TooltipSeriesName>
                   <TooltipValue>
                     {byKey.get(point.key).kind === 'jkp' ? `${t('analytics.midpointLabel')}: ` : ''}
-                    {t('productCard.avgPriceValue', { price: Number(point.value).toFixed(2) })}
+                    {priceText(t, Number(point.value), byKey.get(point.key).unit ?? unit)}
                   </TooltipValue>
                 </TooltipRow>
               ))}
@@ -142,7 +148,7 @@ function HoverLayer({ series, hover, scalesRef, data }) {
 
 // series: [{ key, role, pijaca, source, kind, segments, label?, color? }] from buildHistorySeries;
 // missingSeries: lines the family has but the chosen variety lacks.
-function PriceHistoryChart({ onInteract, data, series: rawSeries, missingSeries = [] }) {
+function PriceHistoryChart({ onInteract, data, series: rawSeries, missingSeries = [], unit = '' }) {
   const { t, i18n } = useTranslation()
   const [hover, setHover] = useState(null)
   const wrapRef = useRef(null)
@@ -161,8 +167,8 @@ function PriceHistoryChart({ onInteract, data, series: rawSeries, missingSeries 
     return <EmptyState>{t('analytics.noHistory')}</EmptyState>
   }
 
-  const series = buildSeries(rawSeries, t)
-  const missingLabels = buildSeries(missingSeries, t).map((entry) => entry.label)
+  const series = buildSeries(rawSeries, t, i18n.language)
+  const missingLabels = buildSeries(missingSeries, t, i18n.language).map((entry) => entry.label)
 
   // One handler for everything: the pointer's screen position against the chart's
   // bounding box - whatever element is under it (rect, line, dot, area, svg, axis).
@@ -207,7 +213,7 @@ function PriceHistoryChart({ onInteract, data, series: rawSeries, missingSeries 
       onClick={onInteract}
     >
       <ResponsiveContainer width="100%" height={360}>
-        <AreaChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: ROTATED_AXIS_MARGIN_BOTTOM }}>
+        <AreaChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: DATE_AXIS_MARGIN_BOTTOM }}>
           <defs>
             {series.map(({ key, color }, index) => (
               <linearGradient key={key} id={`priceHistoryGradient-${index}`} x1="0" y1="0" x2="0" y2="1">
@@ -256,7 +262,7 @@ function PriceHistoryChart({ onInteract, data, series: rawSeries, missingSeries 
               />
             )),
           )}
-          <HoverLayer data={data} series={series} hover={hover} scalesRef={scalesRef} />
+          <HoverLayer data={data} series={series} hover={hover} scalesRef={scalesRef} unit={unit} />
         </AreaChart>
       </ResponsiveContainer>
 
