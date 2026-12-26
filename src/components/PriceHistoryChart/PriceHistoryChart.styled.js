@@ -70,6 +70,14 @@ export const TooltipRow = styled.div`
   }
 `
 
+// "The source lists several prices: 800 and 1200 RSD/kg", under the series' row.
+export const TooltipNote = styled.div`
+  margin: 0.15rem 0 0.4rem 1rem;
+  font-size: ${({ theme }) => theme.font.size.xs};
+  line-height: 1.3;
+  color: ${({ theme }) => theme.colors.textMuted};
+`
+
 export const TooltipDot = styled.span`
   width: 8px;
   height: 8px;

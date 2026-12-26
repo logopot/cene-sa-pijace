@@ -6,7 +6,8 @@ import { isJkpRow, publishedRangeText } from './publishedPrice.js'
 import { isBlank } from './blank.js'
 import { resolveUnit } from './unit.js'
 import { dropPercent } from './weeklyDrops.js'
-import { weightClassOf } from './offers.js'
+import { weightPart } from './offers.js'
+import { breedOf } from '../data/goodsComments.js'
 import { lastPriceLabel } from '../data/freshness.js'
 
 // The ONE place that decides what a product card says and in which order - the React card
@@ -87,7 +88,8 @@ export function cardView({ row, previousRow = null, change, stale = false, lang,
     ['previous', 'productCard.previousWeek', hasDrop ? previousText(previousRow, tr, suffix) : ''],
     ['range', 'productCard.range', stale || !range || !String(range).includes('–') ? '' : `${noBreak(range)}${NBSP}${suffix}`],
     ['measured', 'productCard.measuredOn', jkp && !stale ? `${lastPriceLabel(row)}.` : ''],
-    ['weightClass', 'productCard.weightClass', weightClassOf(row)?.[lang === 'en' ? 'en' : 'sr'] ?? ''],
+    ['weightClass', 'productCard.weightClass', weightPart(row)?.[lang === 'en' ? 'en' : 'sr'] ?? ''],
+    ['breed', 'productCard.breed', breedOf(row)?.[lang === 'en' ? 'en' : 'sr'] ?? ''],
     ['origin', 'productCard.origin', spaceBeforeParens(dv('poreklo', row.Poreklo))],
     [offerIsCount ? 'heads' : 'offer', offerIsCount ? 'productCard.heads' : 'productCard.offer', offerIsCount ? rawOffer : dv('ponuda', row.Ponuda)],
     ['packaging', 'productCard.packaging', packaging],

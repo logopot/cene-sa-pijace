@@ -5,7 +5,7 @@ import { resolveUnit } from './unit.js'
 import { isFreshRow, lastPriceLabel } from '../data/freshness.js'
 import { LIVESTOCK_TERMS } from '../data/livestockTerms.js'
 import { normalizeProductName } from './productId.js'
-import { weightClassOf, originOf, standardRows } from './offers.js'
+import { weightClassOf, originOf, standardRows, pickRow } from './offers.js'
 
 // The facts the page-specific title/description copy (see seoCopy.js) is built
 // from, read from the same latest rows the page itself renders - shared by the
@@ -53,16 +53,21 @@ export function rowsForMarket(rows, grad, pijaca) {
 // `reference` (see data/freshness.js) is what decides `stale`; without it nothing is
 // stale. A stale product's `lastDate` is the date of that record ("24.09.2026.").
 export function productFacts(marketRows, matches, fallbackSource, reference) {
-  let row = null
+  // The newest record of the product at this market; when several rows share it (weight classes,
+  // breeds, a source listing several prices) the one offers.js's pickRow picks - the same whatever
+  // the order of the rows. A stale class never wins over a fresher one: the newest comes first.
+  let newest = []
   let rowTime = null
   for (const candidate of marketRows) {
     if (!matches(candidate) || !getDisplayPrice(candidate)) continue
     const time = getRowTime(candidate)
-    if (time !== null && (rowTime === null || time > rowTime)) {
-      row = candidate
+    if (time === null) continue
+    if (rowTime === null || time > rowTime) {
+      newest = [candidate]
       rowTime = time
-    }
+    } else if (time === rowTime) newest.push(candidate)
   }
+  const row = pickRow(newest)
   if (!row) return null
   const price = getDisplayPrice(row)
   return {

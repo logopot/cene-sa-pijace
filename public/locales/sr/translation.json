@@ -157,13 +157,14 @@
     "previousWeek": "Prošle nedelje",
     "measuredOn": "Mereno",
     "heads": "Broj grla",
-    "note": "Napomena",
+    "note": "Napomena izvora",
     "trend": {
       "pad": "pad",
       "rast": "rast",
       "flat": "bez promene"
     },
-    "dropAria": "pad {{percent}}% u odnosu na prethodnu nedelju"
+    "dropAria": "pad {{percent}}% u odnosu na prethodnu nedelju",
+    "breed": "Rasa"
   },
   "results": {
     "loading": "Učitavanje podataka...",
@@ -231,7 +232,9 @@
       "silo": "silosi",
       "other": "ostala mesta"
     },
-    "variationRest": "Bez navedene sorte"
+    "variationRest": "Bez navedene sorte",
+    "multiPrices": "Izvor navodi više cena: {{prices}}",
+    "classUnstated": "bez navedene vrste"
   },
   "loadFailure": {
     "message": "Stranica nije mogla da se učita. Osvežite stranicu.",
@@ -359,7 +362,9 @@
     "places_other": "{{count}} mesta",
     "indexFew": "{{price}} ({{places}})",
     "introTitleFew": "{{subject}}: cene po težinskim klasama",
-    "leadRangeFew": "{{subject}}: cene po sortama od {{min}} do {{max}}, broj sorti: {{varieties}}, broj mesta: {{count}}."
+    "leadRangeFew": "{{subject}}: cene po sortama od {{min}} do {{max}}, broj sorti: {{varieties}}, broj mesta: {{count}}.",
+    "introTitleTypes": "{{subject}}: medijana po vrstama",
+    "introTitleTypesFew": "{{subject}}: cene po vrstama"
   },
   "footer": {
     "tagline": "Nezavisni pijačni portal koji omogućava brz i jasan uvid u kretanje cena poljoprivrednih proizvoda na pijacama širom Srbije.",

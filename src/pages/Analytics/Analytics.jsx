@@ -13,6 +13,8 @@ import TermNote from '../../components/TermNote/TermNote.jsx'
 import { TOVLJENICI } from '../../data/livestockTerms.js'
 import { getReference } from '../../data/freshness.js'
 import { freshnessDefault } from '../../constants/freshnessText.js'
+import { pricesListText } from '../../utils/priceText.js'
+import { splitCurrentSections } from '../../utils/comparison.js'
 import { formatPriceValue } from '../../utils/price.js'
 import { useProductAnalytics } from '../../hooks/useProductAnalytics.js'
 import { buildProductJsonLd } from '../../utils/productJsonLd.js'
@@ -47,6 +49,8 @@ import {
   Section,
   SectionTitle,
   PriceItem,
+  PriceNote,
+  OlderPrice,
   ClassLabel,
   HubButton,
 } from './Analytics.styled.js'
@@ -145,10 +149,14 @@ function Analytics({ rows, loading, error }) {
   const gradLabel = market ? translateDataValue(t, 'grad', market.grad) : null
   const pijacaLabel = market ? translateDataValue(t, 'pijaca', market.pijaca) : null
   const unitLabelOf = (unit) => (unit ? translateDataValue(t, 'jedMere', unit) : '')
-  const classLabel = (cls) => (cls ? (i18n.language === 'en' ? cls.en : cls.sr) : '')
+  const classLabel = (cls) => (cls ? (i18n.language === 'en' ? cls.en : cls.sr) : t('analytics.classUnstated'))
   // Several weight classes (Tovljenici): each has its own price, row and chart.
   const multiClass = analytics.currentSections.length > 1
-  const classSuffix = (cls) => (multiClass && cls ? ` · ${classLabel(cls)}` : '')
+  const split = splitCurrentSections(analytics.currentSections)
+  // Sections that differ only by their unit (RSD/kg next to RSD/komad) need no class label: the unit says it.
+  const unitTells = new Set(analytics.currentSections.map((entry) => entry.unit)).size === analytics.currentSections.length
+  const labelled = (section) => Boolean(section.cls) || !unitTells
+  const classSuffix = (cls) => (multiClass && (cls || !unitTells) ? ` · ${classLabel(cls)}` : '')
 
   const categoryLabel = t(`categories.${getCategorySlug(categoryName)}`)
 
@@ -235,15 +243,31 @@ function Analytics({ rows, loading, error }) {
                   {t('analytics.noCurrentData', { date: lastDate, defaultValue: freshnessDefault(i18n.language, 'analytics.noCurrentData') })}
                 </StaleNote>
               )}
-              {analytics.currentSections.map((section) => (
+              {split.shown.map((section) => (
                 <PriceItem key={section.key}>
-                  {multiClass && section.cls && <ClassLabel>{classLabel(section.cls)}</ClassLabel>}
+                  {multiClass && labelled(section) && <ClassLabel>{classLabel(section.cls)}</ClassLabel>}
                   <PriceValue>
                     {section.rangeText || formatPriceValue(section.price)}{' '}
                     {unitLabelOf(section.unit) ? t('productCard.priceUnit', { unit: unitLabelOf(section.unit) }) : t('productCard.priceNoUnit')}
                   </PriceValue>
+                  {section.multiple && (
+                    <PriceNote>{t('analytics.multiPrices', { prices: pricesListText(t, section.multiple, section.rawUnit, i18n.language) })}</PriceNote>
+                  )}
+                  {section.comment && (
+                    <PriceNote>
+                      {t('productCard.note')}: {section.comment}
+                    </PriceNote>
+                  )}
                 </PriceItem>
               ))}
+              {split.older.map((section) => (
+                    <OlderPrice key={section.key}>
+                      {labelled(section) ? `${classLabel(section.cls)}: ` : ''}
+                      {formatPriceValue(section.price)}{' '}
+                      {unitLabelOf(section.unit) ? t('productCard.priceUnit', { unit: unitLabelOf(section.unit) }) : t('productCard.priceNoUnit')} ·{' '}
+                      {t('productCard.lastPrice', { date: section.lastDate.replace(/\.$/, '') })}.
+                    </OlderPrice>
+                  ))}
               <SourceLabel>
                 <SourceLink label={analytics.currentMarket.sourceLabel} productName={identity.proizvod}>
                   {t(analytics.currentMarket.rangeText ? 'analytics.rangeSourceLabel' : 'analytics.priceSourceLabel', {

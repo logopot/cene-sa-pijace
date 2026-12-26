@@ -27,6 +27,7 @@ export const LATEST_COLUMNS = [
   'Trend',
   'Ponuda',
   'Komentar',
+  'Rasa',
   'Source',
 ]
 
@@ -47,6 +48,10 @@ export const HISTORY_COLUMNS = [
   'CenaMin',
   'CenaMax',
   'CenaDom',
+  // what the source says the goods are: the breed (livestock) and its own comment - rows that
+  // differ in them are different offers (data/goodsComments.js)
+  'Komentar',
+  'Rasa',
   'Source',
 ]
 

@@ -169,7 +169,8 @@ function tableView({ section, lang, tr, dv, unit }) {
   for (const entry of section.flagged ?? []) items.push({ entry, line: entry.line })
   const withName = new Set(items.map(({ line }) => line.n)).size > 1
   const withOrigin = items.some(({ line }) => originOf({ Poreklo: line.o }).type === 'import')
-  const withNote = items.some(({ line }) => !line.counted)
+  const withNote = items.some(({ line }) => !line.counted || line.c || line.multiple)
+  const listFormat = new Intl.ListFormat(lang === 'en' ? 'en' : 'sr-Latn', { type: 'conjunction', style: 'long' })
   const keys = ['place', 'city', ...(withName ? ['name'] : []), 'kind', ...(withOrigin ? ['origin'] : []), 'price', 'min', 'max', 'source', 'date', ...(withNote ? ['note'] : [])]
   const rows = items.map(({ entry, line }) => {
     const stale = entry.stale
@@ -185,7 +186,14 @@ function tableView({ section, lang, tr, dv, unit }) {
       max: published(line.max),
       source: line.source,
       date: stale ? tr('productCard.lastPrice', { date: formatIsoDay(line.day) }) : line.date,
-      note: line.counted ? '' : tr('productHub.origin.notCounted'),
+      // What the source wrote, as published; that it lists several prices; that the row is not counted.
+      note: [
+        line.c,
+        line.multiple ? tr('analytics.multiPrices', { prices: `${listFormat.format(line.multiple.map(published))}\u00A0${priceUnit(unit)}` }) : '',
+        line.counted ? '' : tr('productHub.origin.notCounted'),
+      ]
+        .filter(Boolean)
+        .join('. '),
     }
     return {
       href: buildMarketRoute(entry.grad, entry.pijaca, lang),
@@ -305,7 +313,7 @@ function introView({ lang, hub, model, tr, dv }) {
       rows = [{ label: tr('productHub.introTable.all'), cells: facts.parts.map((part) => cellText(part.median, unit)) }]
       counts = String(facts.markets)
     }
-    return { intro: '', introTitle: tr(facts.few ? 'productHub.introTitleFew' : 'productHub.introTitle', { subject: hubName(lang, hub) }), introTable: { headers, rows }, introFooter: `${tr('productHub.introCounts', { counts })} ${tail}` }
+    return { intro: '', introTitle: tr(`productHub.introTitle${sections.some((section) => section.cls.weight) ? '' : 'Types'}${facts.few ? 'Few' : ''}`, { subject: hubName(lang, hub) }), introTable: { headers, rows }, introFooter: `${tr('productHub.introCounts', { counts })} ${tail}` }
   }
   const sentence = `${tr(facts.few ? 'productHub.leadRangeFew' : 'productHub.leadRange', { subject: hubName(lang, hub), min: whole(facts.min), max: `${whole(facts.max)}\u00A0${priceUnit(unit)}`, varieties: facts.varieties, count: facts.markets })} ${tail}`
   return { ...none, intro: sentence }

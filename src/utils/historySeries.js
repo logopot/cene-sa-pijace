@@ -1,7 +1,7 @@
 import { parseMesto } from './market.js'
 import { getRowTime, getRowLabel } from './week.js'
 import { FRESH_DAYS_JKP, FRESH_WEEKS_STIPS } from '../data/freshness.js'
-import { weightClassOf, originOf, standardRows } from './offers.js'
+import { weightClassOf, originOf, standardRows, pickRow, distinctPrices } from './offers.js'
 import { getAveragePrice, hasPrice } from './price.js'
 
 // The price-history chart of a product page draws the prices of the market the page
@@ -48,13 +48,17 @@ export function pointPrice(row) {
 
 // The row a market stands for in one week of one section (product group, variety, weight
 // class): the standard packaging, the domestic offer (an import only when there is no
-// domestic one) - and, when the source still published several such rows, the first of
-// them. A point of the chart is that row's price: nothing is ever averaged or merged.
-export function historyRowOf(rows) {
+// domestic one) - and, when the source still published several such rows with different prices,
+// the one with the lowest most common price, then the lowest minimum, then the lowest maximum
+// (offers.js's pickRow - the same whatever the order of the rows). A point of the chart is that
+// row's price: nothing is ever averaged or merged.
+export function historyPoolOf(rows) {
   const used = standardRows(rows)
   const domestic = used.filter((row) => originOf(row).type === 'domestic')
-  const pool = domestic.length > 0 ? domestic : used
-  return pool.find((row) => pointPrice(row) !== null) ?? null
+  return domestic.length > 0 ? domestic : used
+}
+export function historyRowOf(rows) {
+  return pickRow(historyPoolOf(rows))
 }
 
 // STIPS rows carry no Source; every row with one is from a JKP/municipal archive.
@@ -88,6 +92,10 @@ export function buildHistorySeries(rows, grad, pijaca) {
     if (cls && parsed.grad === grad && parsed.pijaca === pijaca) classes.set(cls.key, cls)
   }
   const splitClasses = classes.size > 1
+  // Rows with no class next to rows of a goods class (a cheese without a milk type next to "cow's
+  // milk") are a line of their own, not dropped.
+  const unstated = { key: '', sr: 'bez navedene vrste', en: 'type not stated', from: -1, weight: false, sub: true }
+  const withUnstated = [...classes.values()].some((cls) => cls.sub)
 
   const inMarket = (row, market) => {
     const parsed = parseMesto(row.Mesto)
@@ -106,7 +114,7 @@ export function buildHistorySeries(rows, grad, pijaca) {
       const time = getRowTime(row)
       if (time === null) continue
       const source = row.Source || 'STIPS'
-      const cls = splitClasses ? weightClassOf(row) : null
+      const cls = splitClasses ? (weightClassOf(row) ?? (withUnstated ? unstated : null)) : null
       if (splitClasses && !cls) continue
       const key = `${group.role}|${source}${cls ? `|${cls.key}` : ''}`
       if (!keys.has(key)) {
@@ -122,11 +130,20 @@ export function buildHistorySeries(rows, grad, pijaca) {
 
   const history = Array.from(weeks.values())
     .sort((a, b) => a.time - b.time)
-    .map(({ time, weekLabel, values }) => ({
-      time,
-      weekLabel,
-      ...Object.fromEntries(Array.from(values, ([key, bucketRows]) => [key, (() => { const row = historyRowOf(bucketRows); return row ? pointPrice(row) : null })()])),
-    }))
+    .map(({ time, weekLabel, values }) => {
+      const point = { time, weekLabel }
+      const multi = {}
+      for (const [key, bucketRows] of values) {
+        const pool = historyPoolOf(bucketRows)
+        const row = pickRow(pool)
+        point[key] = row ? pointPrice(row) : null
+        // The source lists several different prices for this line this week: the chart says so.
+        const prices = distinctPrices(pool)
+        if (row && prices.length > 1) multi[key] = prices
+      }
+      if (Object.keys(multi).length > 0) point.multi = multi
+      return point
+    })
 
   addSegments(series, history)
   return { series, history }

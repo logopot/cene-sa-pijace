@@ -157,13 +157,14 @@
     "previousWeek": "Last week",
     "measuredOn": "Measured",
     "heads": "Number of animals",
-    "note": "Note",
+    "note": "Source note",
     "trend": {
       "pad": "down",
       "rast": "up",
       "flat": "no change"
     },
-    "dropAria": "down {{percent}}% compared with the previous week"
+    "dropAria": "down {{percent}}% compared with the previous week",
+    "breed": "Breed"
   },
   "results": {
     "loading": "Loading data...",
@@ -231,7 +232,9 @@
       "silo": "silos",
       "other": "other places"
     },
-    "variationRest": "Variety not specified"
+    "variationRest": "Variety not specified",
+    "multiPrices": "The source lists several prices: {{prices}}",
+    "classUnstated": "type not stated"
   },
   "loadFailure": {
     "message": "The page could not be loaded. Please refresh.",
@@ -359,7 +362,9 @@
     "places_other": "{{count}} markets",
     "indexFew": "{{price}} ({{places}})",
     "introTitleFew": "{{subject}}: prices by weight class",
-    "leadRangeFew": "{{subject}}: prices by variety from {{min}} to {{max}}, number of varieties: {{varieties}}, number of markets: {{count}}."
+    "leadRangeFew": "{{subject}}: prices by variety from {{min}} to {{max}}, number of varieties: {{varieties}}, number of markets: {{count}}.",
+    "introTitleTypes": "{{subject}}: median by type",
+    "introTitleTypesFew": "{{subject}}: prices by type"
   },
   "footer": {
     "tagline": "An independent market portal giving you a fast, clear view of agricultural price trends at green markets across Serbia.",

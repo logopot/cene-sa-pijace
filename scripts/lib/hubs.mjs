@@ -6,6 +6,7 @@ import { parseMesto } from '../../src/utils/market.js'
 import { getRowTime, getRowRangeLabel } from '../../src/utils/week.js'
 import { hasPrice } from '../../src/utils/price.js'
 import { weightClassOf } from '../../src/utils/offers.js'
+import { withPieceUnit } from '../../src/utils/unitComment.js'
 import { resolveUnit } from '../../src/utils/unit.js'
 import { publishedRangeText } from '../../src/utils/publishedPrice.js'
 import { isFreshRow, rowDay, isoOfDay } from '../../src/data/freshness.js'
@@ -69,7 +70,8 @@ function shownPrice(raw) {
 }
 
 function unitsMatch(units, raw, dv) {
-  const unit = dv('jedMere', resolveUnit(raw.JedMere, raw.Kategorija))
+  // (a per-piece price listed under kg has the unit of its comment in the data files - utils/unitComment.js)
+  const unit = dv('jedMere', resolveUnit(withPieceUnit(raw).JedMere, raw.Kategorija))
   return (
     units.price === (shownPrice(raw) === '-' ? '' : unit ? `RSD/${unit}` : 'RSD') &&
     units.min === (hasPrice(raw.CenaMin) ? 'RSD' : '') &&

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Area,
@@ -18,7 +18,7 @@ import { theme } from '../../styles/theme.js'
 import { ROTATED_AXIS_HEIGHT, DATE_AXIS_MARGIN_BOTTOM, RotatedAxisTick } from '../../utils/chartAxisTick.js'
 import { translateDataValue } from '../../utils/translateValue.js'
 import { formatSeriesLabel, locateCursor, selectHoverPoints, showsReferenceLine } from '../../utils/historySeries.js'
-import { priceText } from '../../utils/priceText.js'
+import { priceText, pricesListText } from '../../utils/priceText.js'
 import { chartDefault } from '../../constants/chartText.js'
 import {
   ChartWrap,
@@ -28,6 +28,7 @@ import {
   TooltipDate,
   TooltipDot,
   TooltipRow,
+  TooltipNote,
   TooltipSeriesName,
   TooltipSlot,
   TooltipValue,
@@ -76,10 +77,11 @@ function buildSeries(series, t, language) {
 const TOOLTIP_WIDTH = 250
 const TOOLTIP_ROW_HEIGHT = 26
 const TOOLTIP_BASE_HEIGHT = 56
+const TOOLTIP_NOTE_HEIGHT = 34
 const TOOLTIP_GAP = 14
 
 function HoverLayer({ series, hover, scalesRef, data, unit }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const chartWidth = useChartWidth()
   const chartHeight = useChartHeight()
   const xScale = useXAxisScale()
@@ -106,7 +108,8 @@ function HoverLayer({ series, hover, scalesRef, data, unit }) {
   // Tooltip, whose visibility depends on its own mouse tracking and so can lag or stay
   // hidden when the pointer arrives by another route. It sits to the right of the
   // pointer, flipped to the left near the right edge, and never leaves the chart.
-  const tooltipHeight = hover ? TOOLTIP_BASE_HEIGHT + hover.points.length * TOOLTIP_ROW_HEIGHT : 0
+  const multiOf = (point) => (hover ? data[hover.points[0].index].multi?.[point.key] : null)
+  const tooltipHeight = hover ? TOOLTIP_BASE_HEIGHT + hover.points.length * TOOLTIP_ROW_HEIGHT + hover.points.filter(multiOf).length * TOOLTIP_NOTE_HEIGHT : 0
   const flip = hover ? hover.anchor.x + TOOLTIP_GAP + TOOLTIP_WIDTH > chartWidth : false
   const tooltipX = hover ? (flip ? hover.anchor.x - TOOLTIP_GAP - TOOLTIP_WIDTH : hover.anchor.x + TOOLTIP_GAP) : 0
   const tooltipY = hover ? Math.min(Math.max(hover.anchor.y - tooltipHeight - 8, 0), Math.max(chartHeight - tooltipHeight, 0)) : 0
@@ -119,7 +122,8 @@ function HoverLayer({ series, hover, scalesRef, data, unit }) {
             <TooltipCard>
               <TooltipDate>{data[hover.points[0].index].weekLabel}</TooltipDate>
               {hover.points.map((point) => (
-                <TooltipRow key={point.key}>
+                <Fragment key={point.key}>
+                <TooltipRow>
                   <TooltipDot $color={byKey.get(point.key).color} />
                   <TooltipSeriesName>{byKey.get(point.key).label}</TooltipSeriesName>
                   <TooltipValue>
@@ -127,6 +131,10 @@ function HoverLayer({ series, hover, scalesRef, data, unit }) {
                     {priceText(t, Number(point.value), byKey.get(point.key).unit ?? unit)}
                   </TooltipValue>
                 </TooltipRow>
+                {multiOf(point) && (
+                  <TooltipNote>{t('analytics.multiPrices', { prices: pricesListText(t, multiOf(point), byKey.get(point.key).unit ?? unit, i18n.language) })}</TooltipNote>
+                )}
+                </Fragment>
               ))}
             </TooltipCard>
           </TooltipSlot>

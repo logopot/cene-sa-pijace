@@ -1,5 +1,7 @@
 import { getRowTime } from './week.js'
 import { computeReference, isFreshRow } from '../data/freshness.js'
+import { resolveUnit } from './unit.js'
+import { weightClassOf } from './offers.js'
 import { buildCurrentPriceCheck, isSuspiciousPrice, marketOf, medianByProduct, productUnitKey, comparablePrice } from './suspiciousPrice.js'
 
 // "Najveća pojeftinjenja ove nedelje" - the ONE place that decides which products
@@ -35,7 +37,9 @@ const sourceOf = (row) => row.Source || ''
 // One product at one market from one source (and one size, packaging, origin):
 // only rows of the same identity are ever compared with each other.
 function identityOf(row) {
-  return [row.Proizvod, row.Mesto, sourceOf(row), row.Velicina ?? '', row.Pakovanje ?? '', row.Poreklo ?? ''].join('|')
+  // the unit and the kind of goods (breed, "male calves") are part of the identity: a price per piece next
+  // to a price per kg, or a cow's cheese next to a sheep's, is not a drop
+  return [row.Proizvod, row.Mesto, sourceOf(row), row.Velicina ?? '', row.Pakovanje ?? '', row.Poreklo ?? '', resolveUnit(row.JedMere, row.Kategorija), weightClassOf(row)?.key ?? ''].join('|')
 }
 
 function priceOf(row) {

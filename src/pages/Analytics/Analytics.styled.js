@@ -127,6 +127,24 @@ export const PriceItem = styled.div`
   align-items: flex-end;
 `
 
+// "Izvor navodi više cena: ..." / "Napomena izvora: ..." under a price in the product header.
+export const PriceNote = styled.span`
+  max-width: 22rem;
+  text-align: right;
+  font-size: ${({ theme }) => theme.font.size.xs};
+  color: ${({ theme }) => theme.colors.textMuted};
+`
+
+// An offer of this market whose newest price is old: small and pale, under the current ones.
+export const OlderPrice = styled.span`
+  max-width: 22rem;
+  margin-top: 0.35rem;
+  text-align: right;
+  font-size: ${({ theme }) => theme.font.size.xs};
+  color: ${({ theme }) => theme.colors.textMuted};
+  opacity: 0.8;
+`
+
 export const ClassLabel = styled.span`
   font-size: ${({ theme }) => theme.font.size.xs};
   color: ${({ theme }) => theme.colors.textMuted};

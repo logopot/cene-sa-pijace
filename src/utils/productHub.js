@@ -151,7 +151,7 @@ function bounds(values) {
 // A row of the source as the page shows it: the published name, class, origin, packaging
 // and the three published prices - untouched (no rounding, no arithmetic). `t` is the
 // record's time, which together with the rest identifies the row in the sheet.
-function rawLine(row, counted) {
+function rawLine(row, counted, multiple = null) {
   const price = (value) => (hasPrice(value) ? value : null)
   return {
     n: row.Proizvod,
@@ -166,6 +166,10 @@ function rawLine(row, counted) {
     day: isoOfDay(rowDay(row)),
     source: row.Source ? 'JKP' : 'STIPS',
     counted,
+    // the source's own comment, as published, and - on the row the price comes from - the other
+    // prices the source lists for the same offer
+    c: String(row.Komentar ?? '').trim(),
+    multiple,
   }
 }
 
@@ -179,8 +183,10 @@ function marketEntry(rows, stale) {
   const day = rowDay(newest)
   // Every published row of the market for this section, in the order of the offers; the ones
   // that are not in the median (an import next to a domestic price, a special packaging) say so.
-  const countedRows = new Set(counted.flatMap((offer) => offer.rows))
-  const lines = [...offers].sort((a, b) => Number(b.counted) - Number(a.counted)).flatMap((offer) => offer.rows.map((row) => rawLine(row, countedRows.has(row))))
+  const countedRows = new Set(counted.map((offer) => offer.picked))
+  const lines = [...offers]
+    .sort((a, b) => Number(b.counted) - Number(a.counted))
+    .flatMap((offer) => [...offer.rows].sort((a, b) => Number(b === offer.picked) - Number(a === offer.picked) || (comparablePrice(a) ?? Infinity) - (comparablePrice(b) ?? Infinity) || (a.CenaMin ?? Infinity) - (b.CenaMin ?? Infinity) || (a.CenaMax ?? Infinity) - (b.CenaMax ?? Infinity)).map((row) => rawLine(row, countedRows.has(row), row === offer.picked ? offer.multiple : null)))
   for (const row of rows) if (!offers.some((offer) => offer.rows.includes(row))) lines.push(rawLine(row, false))
   const describe = (offer) => ({ origin: offer.origin, country: offer.country, price: offer.price, min: offer.min, max: offer.max })
   return {
@@ -295,7 +301,7 @@ export function buildHubModel({ hub, latest, history, reference, check }) {
       key: section.key,
       variant: section.variant,
       unit: section.unit,
-      cls: section.cls ? { key: section.cls.key, sr: section.cls.sr, en: section.cls.en, from: section.cls.from } : null,
+      cls: section.cls ? { key: section.cls.key, sr: section.cls.sr, en: section.cls.en, from: section.cls.from, weight: section.cls.weight, sub: section.cls.sub } : null,
       overall: fresh.length > 0 ? summarize(fresh) : null,
       kinds,
       sources: unique(fresh.map((entry) => entry.source)).sort(),
@@ -318,11 +324,15 @@ export function buildHubModel({ hub, latest, history, reference, check }) {
   // What is shown: while the group has fresh prices, a section with nothing fresh (an
   // old unit of measure or class) is not. A group with nothing fresh shows its
   // sections' last prices.
-  const shown = built.some((section) => section.overall) ? built.filter((section) => section.overall) : built
+  // A section of a kind of goods (breed, "male calves") stays even with nothing fresh: its rows are listed
+  // as last prices, so splitting a product by what the source says it is never makes a row disappear.
+  const shown = built.some((section) => section.overall) ? built.filter((section) => section.overall || section.cls?.sub) : built
   const freshMarkets = new Set(shown.flatMap((section) => section.rows.filter((entry) => !entry.stale).map((entry) => entry.mesto)))
   const figures = (section) => section.overall ?? section.last
   const size = (section) => figures(section)?.markets ?? 0
 
+  // what the numbers are about: the sections with fresh prices (all of them when none has)
+  const live = shown.some((section) => section.overall) ? shown.filter((section) => section.overall) : shown
   // ---- what the intro, the description and the chart are about
   let mode = 'main'
   let introKeys
@@ -330,16 +340,16 @@ export function buildHubModel({ hub, latest, history, reference, check }) {
   if (hub.intro === 'range') {
     mode = 'range'
     const units = new Map()
-    for (const section of shown) units.set(section.unit, (units.get(section.unit) ?? 0) + size(section))
+    for (const section of live) units.set(section.unit, (units.get(section.unit) ?? 0) + size(section))
     const unit = Array.from(units.entries()).sort((a, b) => b[1] - a[1])[0]?.[0]
-    const ofUnit = shown.filter((section) => section.unit === unit)
+    const ofUnit = live.filter((section) => section.unit === unit)
     const solid = ofUnit.filter((section) => size(section) >= MIN_HUB_MARKETS)
     introKeys = (solid.length > 0 ? solid : ofUnit).map((section) => section.key)
     chartKeys = [...(solid.length > 0 ? solid : ofUnit)].sort((a, b) => size(b) - size(a)).slice(0, MAX_CHART_LINES).map((section) => section.key)
   } else {
-    const mainVariant = hub.main ?? (shown.some((section) => section.variant === '_') ? '_' : shown[0]?.variant)
-    const ofMain = shown.filter((section) => section.variant === mainVariant)
-    const pool = ofMain.length > 0 ? ofMain : shown
+    const mainVariant = hub.main ?? (live.some((section) => section.variant === '_') ? '_' : live[0]?.variant)
+    const ofMain = live.filter((section) => section.variant === mainVariant)
+    const pool = ofMain.length > 0 ? ofMain : live
     const units = new Map()
     for (const section of pool) units.set(section.unit, (units.get(section.unit) ?? 0) + size(section))
     const unit = Array.from(units.entries()).sort((a, b) => b[1] - a[1])[0]?.[0]

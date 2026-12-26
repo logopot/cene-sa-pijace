@@ -23,6 +23,7 @@ import path from 'node:path'
 import { parseMesto, buildCityRoute, buildMarketRoute, buildMarketCategoryRoute } from '../src/utils/market.js'
 import { getCategoryUrlSlug } from '../src/utils/categoryIcons.js'
 import { getRowTime, getRowRangeLabel } from '../src/utils/week.js'
+import { pickRow } from '../src/utils/offers.js'
 import { normalizeProductName } from '../src/utils/productId.js'
 import { getAveragePrice } from '../src/utils/price.js'
 import { isKvantaskaMarket } from '../src/utils/seoCopy.js'
@@ -30,12 +31,14 @@ import { marketGroupOf } from '../src/utils/seoFacts.js'
 import { TOVLJENICI } from '../src/data/livestockTerms.js'
 import { buildProductJsonLd } from '../src/utils/productJsonLd.js'
 import { makeSectionOf, pageTargetOf, computeCityComparisons } from '../src/utils/comparison.js'
+import { verifyFreshness } from './lib/freshnessCheck.mjs'
+import { withPieceUnit } from '../src/utils/unitComment.js'
 import { getGuidePath } from '../src/constants/routeLocales.js'
 import { GUIDE_SECTIONS } from '../src/constants/guide.js'
 import { marketKindOf, hubSummary } from '../src/utils/productHub.js'
 
 // Bump when the shape of a data file changes without its content changing.
-const DATA_FORMAT = 3
+const DATA_FORMAT = 4
 import { analyzeWeeklyDrops } from '../src/utils/weeklyDrops.js'
 import { applySourcePreference, describeSourcePreference } from '../src/data/sourcePreference.js'
 import { computeReference, referenceAgeDays, isFreshRow, STALE_REFERENCE_WARN_DAYS } from '../src/data/freshness.js'
@@ -237,6 +240,14 @@ function buildSnapshots(latestRows, reference, hubData, sourceIndex) {
     return cityComparisonByBase.get(key)
   }
 
+  // No stale price is shown as a current one on any product page (header, comparisons).
+  const freshnessVerdict = verifyFreshness({ rowsByBase, products: products.values(), reference, sectionOf, normalize: normalizeProductName })
+  console.log(`[generate-data] product page prices checked for freshness: ${freshnessVerdict.checked}, stale shown as current: ${freshnessVerdict.problems.length}`)
+  if (freshnessVerdict.problems.length > 0) {
+    for (const problem of freshnessVerdict.problems.slice(0, 20)) console.error(`[generate-data] ${problem}`)
+    throw new Error(`${freshnessVerdict.problems.length} stale prices are shown as current - refusing to build`)
+  }
+
   for (const lang of SUPPORTED_LANGUAGES) {
     // Routes that several rows resolve to (e.g. one slug shared by two origins)
     // take the markup of the first of them - the row the live page picks too.
@@ -321,7 +332,7 @@ function buildSnapshots(latestRows, reference, hubData, sourceIndex) {
       // newest record). A stale one gets no Product/AggregateOffer markup - it
       // must not claim a current price - and a fresh one gets a price range made
       // of fresh rows only.
-      const shown = here[0] ?? ownRow
+      const shown = pickRow(here) ?? here[0] ?? ownRow
       const stale = shown ? !isFresh(shown) : false
       if (!jsonLdByPath.has(route)) {
         jsonLdByPath.set(
@@ -397,7 +408,11 @@ async function main() {
   const sourceIndex = indexRawRows(fetched)
   const preferred = applySourcePreference(keepPricedRows(fetched))
   for (const line of describeSourcePreference(preferred, 'generate-data')) console.log(line)
-  const allRows = preferred.rows
+  // A price the source gives per piece or per bunch (comment "cena za 1 kom.") although the row says
+  // "kg" gets the unit of its comment (utils/unitComment.js): it stays on the site as published but
+  // never mixes with kg prices. The sheet itself is not touched.
+  const allRows = preferred.rows.map(withPieceUnit)
+  console.log(`[generate-data] prices per piece or bunch listed under kg: ${allRows.filter((row, index) => row !== preferred.rows[index]).length}`)
   if (allRows.length === 0) throw new Error('Sheet returned no priced rows - refusing to publish an empty dataset')
 
   rmSync(DATA_DIR, { recursive: true, force: true })
@@ -448,7 +463,7 @@ async function main() {
 
   // Every point of every price-history chart is one published price (never a mean of varieties).
   const historyVerdict = verifyHistory({ rows: allRows, hubs: hubData.list })
-  console.log(`[generate-data] history chart points compared with the source: ${historyVerdict.checked}, differing: ${historyVerdict.problems.length} (${historyVerdict.ambiguous} points where the source lists several prices for one market, week and variety)`)
+  console.log(`[generate-data] history chart points compared with the source: ${historyVerdict.checked}, differing: ${historyVerdict.problems.length} (${historyVerdict.ambiguous} points where the source still lists several different prices for one market, week, variety and class - the lowest is drawn, with a note)`)
   if (historyVerdict.problems.length > 0) {
     for (const problem of historyVerdict.problems.slice(0, 20)) console.error(`[generate-data] ${problem}`)
     throw new Error(`${historyVerdict.problems.length} history chart points are not a published price - refusing to build`)
