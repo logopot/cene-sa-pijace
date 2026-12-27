@@ -5,16 +5,20 @@
 //   node backfill-rasa.js --weeks=3290,3289   only these STIPS week ids
 //   node backfill-rasa.js --limit-weeks=1     only the newest week the sheet has
 //   node backfill-rasa.js --report=report.json   also write the report to a file
+//   node backfill-rasa.js --next=5 [--write-rasa] [--state=weeks.json]
+//                                             the nightly mode (src/rasaNightly.js): the 5 newest unfinished weeks;
+//                                             --write-rasa writes only Prices!S<row>, --state keeps the finished weeks
 //   node backfill-rasa.js --write-rasa        ALSO write the breeds into the sheet - only after the
 //                                             check that a copy of the tab exists
 //
 // The sheet is only read unless --write-rasa is given, and then only the Rasa cells are written
 // (never a price, never another column). At least one second between two STIPS requests.
 import 'dotenv/config'
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { CATEGORIES } from './src/categories.js'
 import { listWeeks, listMarketsForCategory, fetchPriceTable } from './src/stipsClient.js'
-import { readSheet, assertBackupExists, writeRasaCells } from './src/sheetsClient.js'
+import { readSheet, assertBackupExists, writeRasaCells, writeRasaGuarded, readCopiesOfTab } from './src/sheetsClient.js'
+import { runNightly, parseNightlyArgs, parseState, PAUSE_MS as NIGHTLY_PAUSE_MS } from './src/rasaNightly.js'
 import { planRasaBackfill } from './src/upsertPlan.js'
 
 const PAUSE_MS = 1100
@@ -23,6 +27,15 @@ const arg = (name) => process.argv.find((entry) => entry.startsWith(`--${name}=`
 const flag = (name) => process.argv.includes(`--${name}`)
 
 const writeRasa = flag('write-rasa')
+
+let nightlyArgs = null
+try {
+  nightlyArgs = parseNightlyArgs(process.argv)
+} catch (error) {
+  console.error(`ERROR: ${error.message}`)
+  process.exit(1)
+}
+if (nightlyArgs) await nightly(nightlyArgs)
 const category = CATEGORIES.find((entry) => entry.name === 'Meso')
 
 const { columns, rows } = await readSheet()
@@ -89,4 +102,28 @@ if (!writeRasa) {
   const copy = await assertBackupExists()
   console.log(`Copy of the tab found: "${copy}". Writing the Rasa column...`)
   console.log(`Written: ${await writeRasaCells(fill)} cells`)
+}
+
+// ---- the nightly mode: --next=N -------------------------------------------------------------------
+async function nightly({ count, write, statePath }) {
+  const category = CATEGORIES.find((entry) => entry.name === 'Meso')
+  const deps = {
+    log: (line) => console.log(line),
+    pause: () => new Promise((resolve) => setTimeout(resolve, NIGHTLY_PAUSE_MS)),
+    readSheet,
+    readCopies: readCopiesOfTab,
+    writeCells: writeRasaGuarded,
+    listMarkets: () => listMarketsForCategory(category.id),
+    fetchTable: ({ godina, nedeljaId, mestoId }) => fetchPriceTable({ kategorijaId: category.id, godina, nedeljaId, mestoId }),
+    loadState: () => parseState(statePath && existsSync(statePath) ? readFileSync(statePath, 'utf8') : ''),
+    saveState: (state) => (statePath ? writeFileSync(statePath, JSON.stringify(state, null, 2)) : undefined),
+  }
+  let code
+  try {
+    code = await runNightly({ count, write, deps })
+  } catch (error) {
+    console.error(`ERROR: ${error.message}`)
+    code = 1
+  }
+  process.exit(code)
 }

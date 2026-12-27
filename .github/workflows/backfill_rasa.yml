@@ -1,0 +1,93 @@
+name: Nightly Rasa (breed) backfill
+
+# Fills in the breed (column S, Rasa) of old STIPS livestock rows, 5 weeks a night, newest first, until all weeks are
+# done. Prices are never touched: the only thing written is Prices!S<row> (see scripts/stips-scraper/src/rasaNightly.js).
+# It does NOT deploy the site: the next regular publish picks the breeds up from the sheet.
+
+on:
+  schedule:
+    # 02:37 UTC every day except Monday (Monday 05:00 UTC is the weekly scrape)
+    - cron: '37 2 * * 0,2-6'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'samo provera = reads only, writes nothing; upis = writes the breeds'
+        type: choice
+        options:
+          - samo provera
+          - upis
+        default: samo provera
+
+# One writer at a time, shared with the weekly scrape; a run that is already going is never cancelled.
+concurrency:
+  group: sheets-writes
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # the schedule always writes; a manual run writes only when "upis" was chosen
+      MODE: ${{ github.event_name == 'schedule' && 'upis' || inputs.mode }}
+      STATE_FILE: ${{ github.workspace }}/rasa-state/weeks.json
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install STIPS scraper dependencies
+        working-directory: scripts/stips-scraper
+        run: npm ci
+
+      - name: Write Google service account credentials
+        run: echo '${{ secrets.GOOGLE_CREDENTIALS }}' > "$RUNNER_TEMP/service-account.json"
+
+      # The list of finished weeks lives in the Actions cache (a cache cannot be changed under the same key, so every
+      # run saves a new one and the newest is restored). Losing it only means finished weeks are looked at once more.
+      - name: Restore the list of finished weeks
+        uses: actions/cache/restore@v4
+        with:
+          path: rasa-state
+          key: rasa-weeks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            rasa-weeks-
+
+      - name: Determine current year
+        id: date
+        run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
+
+      - name: Backfill the breeds
+        working-directory: scripts/stips-scraper
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/service-account.json
+          GOOGLE_SHEETS_SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          GOOGLE_SHEETS_SHEET_NAME: Prices
+          STIPS_YEAR: ${{ steps.date.outputs.year }}
+        run: |
+          mkdir -p "$(dirname "$STATE_FILE")"
+          echo "Mode: $MODE"
+          if [ "$MODE" = "upis" ]; then
+            node backfill-rasa.js --next=5 --write-rasa --state="$STATE_FILE"
+          else
+            node backfill-rasa.js --next=5 --state="$STATE_FILE"
+          fi
+
+      # Also when the run failed (the weeks finished before the failure stay finished), but only after a writing run.
+      - name: Save the list of finished weeks
+        if: ${{ always() && env.MODE == 'upis' }}
+        uses: actions/cache/save@v4
+        with:
+          path: rasa-state
+          key: rasa-weeks-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Remove service account credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/service-account.json"

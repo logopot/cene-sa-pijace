@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Shared with backfill_rasa.yml: only one of them writes to the sheet at a time, none is ever cancelled.
+concurrency:
+  group: sheets-writes
+  cancel-in-progress: false
+
 jobs:
   scrape:
     runs-on: ubuntu-latest

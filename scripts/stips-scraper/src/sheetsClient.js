@@ -1,5 +1,6 @@
 import { google } from 'googleapis'
 import { HEADER, columnLetter, planUpsert } from './upsertPlan.js'
+import { assertAllowedWrite, PAUSE_MS } from './rasaNightly.js'
 
 async function getSheetsClient() {
   const auth = new google.auth.GoogleAuth({
@@ -135,6 +136,36 @@ export async function writeRasaCells(fill) {
   const columns = await ensureHeader(sheets, spreadsheetId, sheetName)
   const letter = columnLetter(columns.indexOf('Rasa') + 1)
   const data = fill.map(({ rowNumber, rasa }) => ({ range: `${sheetName}!${letter}${rowNumber}`, values: [[rasa]] }))
+  for (let i = 0; i < data.length; i += 500) {
+    await sheets.spreadsheets.values.batchUpdate({ spreadsheetId, requestBody: { valueInputOption: 'RAW', data: data.slice(i, i + 500) } })
+  }
+  return data.length
+}
+
+// READ ONLY: the copies of the live tab (a tab named like "Copy of Prices"), A:R of each, header first. The nightly
+// mode compares them with the start of the live tab (rasaNightly.js, copyIsPrefix) - the copy only has to be the same
+// as the live tab's beginning, it may have fewer rows (the weekly scrape adds rows).
+export async function readCopiesOfTab() {
+  const { spreadsheetId, sheetName } = sheetConfig()
+  const sheets = await getSheetsClient()
+  const { data } = await sheets.spreadsheets.get({ spreadsheetId })
+  const titles = data.sheets.map((sheet) => sheet.properties.title)
+  const copies = []
+  for (const title of titles.filter((entry) => entry !== sheetName && entry.toLowerCase().includes(sheetName.toLowerCase()) && /copy|kopija|backup/i.test(entry))) {
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+    const values = (await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${title}'!A:R` })).data.values || []
+    copies.push({ title, rows: values })
+  }
+  return copies
+}
+
+// The nightly backfill's only write (rasaNightly.js): Prices!S<row>, checked BEFORE a request is sent. No header is
+// touched, nothing else is reachable from here.
+export async function writeRasaGuarded(data) {
+  const { spreadsheetId, sheetName } = sheetConfig()
+  if (sheetName !== 'Prices') throw new Error(`Refused before sending: the tab is "${sheetName}", only Prices may be written`)
+  assertAllowedWrite(data)
+  const sheets = await getSheetsClient()
   for (let i = 0; i < data.length; i += 500) {
     await sheets.spreadsheets.values.batchUpdate({ spreadsheetId, requestBody: { valueInputOption: 'RAW', data: data.slice(i, i + 500) } })
   }
