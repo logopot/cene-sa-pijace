@@ -132,6 +132,9 @@
       #snapshot .snap-trend-rast { color: #c0392b; }
       #snapshot .snap-links { display: flex; flex-wrap: wrap; gap: 8px; }
       #snapshot .snap-links a { display: block; background: #fff; border: 1px solid #dee2e6; border-radius: 12px; padding: 8px 16px; }
+      /* "Istražite pijace": while the prerendered pick waits for the app to show this load's own, it keeps its place but is
+         not seen. Only the script below sets the class (never without JavaScript); the app removes it, and so does a timer. */
+      html.shuffle-pending [data-shuffle="markets"] { visibility: hidden; }
       #boot { position: fixed; top: 45vh; left: 50%; width: 32px; height: 32px; margin-left: -16px; border: 3px solid #d8f0e0; border-top-color: #1f6f43; border-radius: 50%; opacity: 0; animation: boot-in 0.2s ease 0.4s forwards, boot-spin 0.8s linear infinite; pointer-events: none; }
       #snapshot:not(:empty) ~ #boot, #root:not(:empty) ~ #boot { display: none; }
       @keyframes boot-in { to { opacity: 1; } }
@@ -158,6 +161,46 @@
   <body>
     <div id="snapshot"></div>
     <div id="root"></div>
+    <!-- One seed per page load (window.__loadSeed). On the prerendered homepage the cards of "Najveća pojeftinjenja"
+         are put in this load's order right here, before the first paint, with the same seeded Fisher-Yates as
+         src/utils/shuffle.js, so the app takes over markup that already is in its order. Anything going wrong leaves
+         the build's order. Kept in step with that file by tests/loadShuffle.test.mjs. -->
+    <script>
+      (function () {
+        try {
+          var seed = Math.random().toString(36).slice(2);
+          window.__loadSeed = seed;
+          var root = document.getElementById("root");
+          if (!root || !root.getAttribute("data-prerendered")) return;
+          var track = document.querySelector('[data-shuffle="drops"]');
+          if (track) {
+            var state = 2166136261, text = seed + ":drops";
+            for (var i = 0; i < text.length; i++) { state ^= text.charCodeAt(i); state = Math.imul(state, 16777619); }
+            state = state >>> 0;
+            var random = function () {
+              state = (state + 0x6d2b79f5) >>> 0;
+              var t = state;
+              t = Math.imul(t ^ (t >>> 15), t | 1);
+              t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+              return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+            var cards = Array.prototype.slice.call(track.children);
+            var order = cards.map(function (_, n) { return n; });
+            for (var k = order.length - 1; k > 0; k--) {
+              var j = Math.floor(random() * (k + 1));
+              var swap = order[k]; order[k] = order[j]; order[j] = swap;
+            }
+            order.forEach(function (n) { track.appendChild(cards[n]); });
+            window.__dropsOrdered = true;
+          }
+          var html = document.documentElement;
+          if (html.getAttribute("data-lng") !== "en") {
+            html.classList.add("shuffle-pending");
+            setTimeout(function () { html.classList.remove("shuffle-pending"); }, 3000);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <!-- Last-resort loading hint, pure HTML + CSS (no JS needed): invisible for
          the first 400 ms, then fades in only if nothing else has appeared -
          i.e. no server-side snapshot and the app hasn't rendered yet. It hides

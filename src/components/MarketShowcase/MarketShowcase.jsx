@@ -7,7 +7,7 @@ function MarketShowcase({ markets }) {
   const { t } = useTranslation()
 
   return (
-    <Section>
+    <Section data-shuffle="markets">
       <Container>
         <Heading>{t('landing.title')}</Heading>
         <Subtitle>{t('landing.subtitle')}</Subtitle>

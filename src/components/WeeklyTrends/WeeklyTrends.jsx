@@ -79,7 +79,7 @@ function WeeklyTrends({ drops }) {
           </NavControls>
         </SectionHeader>
         <Viewport>
-          <Track ref={trackRef} onScroll={handleScroll}>
+          <Track ref={trackRef} onScroll={handleScroll} data-shuffle="drops">
             {drops.map(({ row, previousRow, change }) => (
               <Slide key={`${row.Mesto}-${row.Proizvod}-${row.Velicina}-${row.Pakovanje}-${row.Source}`}>
                 <ProductCard row={row} previousRow={previousRow} change={change} />

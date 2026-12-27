@@ -10,6 +10,7 @@ import App from './App.jsx'
 import PageSkeleton from './components/PageSkeleton/PageSkeleton.jsx'
 import { fetchLatestPrices } from './services/dataService.js'
 import { hasStoredSelection } from './utils/storedSelection.js'
+import { startHydration } from './utils/loadSeed.js'
 import { theme } from './styles/theme.js'
 import { installChunkErrorHandlers } from './utils/chunkReload.js'
 import { scheduleIdlePrefetch } from './utils/prefetch.js'
@@ -50,6 +51,7 @@ async function boot() {
     try {
       const [initialData] = await Promise.all([fetchLatestPrices(), whenI18nReady()])
       if (i18n.resolvedLanguage === 'sr') {
+        startHydration()
         hydrateRoot(container, renderApp(initialData))
         scheduleIdlePrefetch(PREFETCH_LOADERS)
         return
